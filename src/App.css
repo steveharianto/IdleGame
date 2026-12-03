@@ -1,62 +1,497 @@
 #root {
-    max-width: 1280px;
-    margin: 0 auto;
-    padding: 2rem;
-    text-align: center;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 2rem;
+  text-align: center;
 }
 
-.logo {
-    height: 6em;
-    padding: 1.5em;
-    will-change: filter;
-    transition: filter 300ms;
-}
-.logo:hover {
-    filter: drop-shadow(0 0 2em #646cffaa);
-}
-.logo.react:hover {
-    filter: drop-shadow(0 0 2em #61dafbaa);
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-@keyframes logo-spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
+/* --- Main 3-Column Layout --- */
+.game-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2.5rem;
+  align-items: flex-start;
+  justify-content: center;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    a:nth-of-type(2) .logo {
-        animation: logo-spin infinite 20s linear;
-    }
+.column-stats {
+  flex: 2 1 280px;
+  min-width: 260px;
 }
 
-.card {
-    padding: 2em;
+.column-main {
+  flex: 3 1 400px;
+  min-width: 300px;
 }
 
-.read-the-docs {
-    color: #888;
+.column-charts {
+  flex: 2 1 280px;
+  min-width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
 }
 
-button {
-    margin-bottom: 1em;
-    width: 15em;
+/* --- Shared Panel Card --- */
+.panel-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 5px;
+  background-color: var(--bg-panel);
 }
 
-.coinValue {
-    transition: 0.5s ease-in-out;
+/* --- Statistics Column --- */
+.stats-card {
+  padding: 15px;
+  color: #ccc;
+  font-size: 0.9em;
 }
 
-/* Pulse animation when clicking */
+.stats-card__title {
+  margin: 0 0 15px;
+  text-align: center;
+  color: var(--text-bright);
+}
+
+.stats-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid #333;
+}
+
+.stats-row:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.stats-row__label {
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.stats-row__value {
+  font-weight: 700;
+  color: var(--text-bright);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* --- Click Area --- */
+.click-area {
+  margin-bottom: 1rem;
+}
+
+.coin-value {
+  position: relative;
+  display: inline-block;
+  margin: 0 0 0.5rem;
+  padding: 0.1em 0.25em;
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.2s ease, text-shadow 0.25s ease;
+}
+
+.coin-value:hover {
+  text-shadow: 0 0 14px rgba(255, 255, 255, 0.15);
+}
+
+.coin-value:focus-visible {
+  outline: 2px solid var(--accent-earn);
+  outline-offset: 4px;
+}
+
+.income-readout {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  user-select: none;
+  color: #ccc;
+  font-size: 0.95rem;
+}
+
+.income-readout__item {
+  display: inline-block;
+}
+
+.income-readout__item strong {
+  color: var(--text-bright);
+  font-weight: 600;
+}
+
+.income-readout__divider {
+  color: #666;
+}
+
+/* Floating click popup */
+.click-effect {
+  position: absolute;
+  color: var(--accent-earn);
+  font-size: 0.36em;
+  font-weight: 700;
+  pointer-events: none;
+  white-space: nowrap;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65), 0 0 6px rgba(76, 175, 80, 0.45);
+  z-index: 10;
+  will-change: transform, opacity;
+  animation: floatUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* --- Prestige Card --- */
+.prestige-card {
+  margin: 0 0 1rem;
+  padding: 10px 12px;
+  border: 1px solid var(--border-card);
+  border-radius: 5px;
+  background-color: rgba(40, 40, 40, 0.35);
+  text-align: left;
+}
+
+.prestige-card__title {
+  margin: 0;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+
+.prestige-card__line {
+  margin: 5px 0 0;
+  font-size: 0.95em;
+}
+
+.prestige-card__preview {
+  margin: 5px 0 0;
+  font-size: 0.92em;
+  color: #c89bff;
+}
+
+/* --- Upgrades Section --- */
+.multiplier-bar {
+  margin-bottom: 0.85rem;
+  text-align: center;
+}
+
+.btn-multiplier {
+  padding: 7px 16px;
+  font-size: 0.9em;
+  border: 1px solid #666;
+  background-color: #3d3d3d;
+  border-radius: 4px;
+  min-width: 104px;
+}
+
+.btn-multiplier:hover:not(:disabled) {
+  border-color: #888;
+}
+
+.upgrade-list-container {
+  max-height: 230px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: #555 #2c2c2c;
+}
+
+.upgrade-list-container::-webkit-scrollbar {
+  width: 6px;
+}
+
+.upgrade-list-container::-webkit-scrollbar-track {
+  background: #2c2c2c;
+  border-radius: 3px;
+}
+
+.upgrade-list-container::-webkit-scrollbar-thumb {
+  background-color: #555;
+  border-radius: 3px;
+  border: 1px solid #2c2c2c;
+}
+
+.upgrade-list-container::-webkit-scrollbar-thumb:hover {
+  background-color: #777;
+}
+
+.upgrade-item {
+  border-bottom: 1px solid rgba(80, 80, 80, 0.45);
+  animation: fadeSlideIn 0.35s ease-out forwards;
+}
+
+.upgrade-item:last-child {
+  border-bottom: none;
+}
+
+.upgrade-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 5px 4px;
+  border-radius: 4px;
+}
+
+.upgrade-row__info {
+  width: 118px;
+  flex-shrink: 0;
+  text-align: left;
+  font-size: 0.88em;
+  line-height: 1.25;
+}
+
+.upgrade-row__level {
+  display: inline-block;
+  color: #ccc;
+}
+
+.upgrade-row__effect {
+  width: 98px;
+  flex-shrink: 0;
+  text-align: right;
+  font-size: 0.88em;
+  color: #ccc;
+  white-space: nowrap;
+}
+
+.upgrade-btn {
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+  min-width: 0;
+  padding: 0.45em 0.75em;
+  font-size: 0.85em;
+  border-radius: 4px;
+  text-align: center;
+}
+
+.upgrade-btn--ready {
+  background-color: var(--bg-btn-ready);
+  border: 1px solid rgba(76, 175, 80, 0.72);
+  color: #f4f4f4;
+  box-shadow: inset 0 0 0 1px rgba(76, 175, 80, 0.14);
+}
+
+.upgrade-btn--ready:hover:not(:disabled) {
+  background-color: var(--bg-btn-ready-hover);
+  border-color: var(--accent-earn);
+  filter: none;
+}
+
+.upgrade-btn--locked {
+  cursor: not-allowed;
+  background-color: var(--bg-btn-locked);
+  border: 1px solid var(--border-dark);
+  color: #9c9c9c;
+}
+
+.upgrade-btn__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background-color: var(--bg-btn-fill);
+  transition: width 0.08s linear;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.upgrade-btn__label {
+  position: relative;
+  z-index: 1;
+  white-space: nowrap;
+}
+
+/* --- Action Bar & Save Indicator --- */
+.action-bar {
+  margin-top: 20px;
+}
+
+.action-bar__buttons {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.btn-prestige {
+  background-color: var(--accent-prestige);
+  color: var(--text-bright);
+  border-color: rgba(164, 94, 255, 0.35);
+}
+
+.btn-prestige:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-prestige--ready {
+  border-color: rgba(188, 130, 255, 0.8);
+  animation: prestigeGlow 2.4s ease-in-out infinite;
+}
+
+.btn-prestige--ready:hover:not(:disabled) {
+  background-color: var(--accent-prestige-hover);
+  filter: none;
+}
+
+.btn-danger {
+  background-color: var(--accent-danger);
+  color: #fff;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background-color: var(--accent-danger-hover);
+  filter: none;
+}
+
+.save-status {
+  min-height: 1.25rem;
+  margin-top: 8px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.save-status__badge {
+  font-size: 0.76em;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+  opacity: 0;
+  animation: saveFade 2.2s ease-out forwards;
+}
+
+/* --- Charts Column --- */
+.chart-card {
+  height: 200px;
+  padding: 10px;
+}
+
+.distribution-chart {
+  height: 205px;
+  padding: 5px;
+}
+
+.distribution-placeholder {
+  height: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: 0.9em;
+  border: 1px dashed var(--border-subtle);
+  border-radius: 5px;
+  padding: 10px;
+  background-color: rgba(40, 40, 40, 0.3);
+}
+
+/* --- Shared Modal Styles --- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.7);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem;
+  z-index: 1000;
+  backdrop-filter: blur(2px);
+  animation: fadeInOverlay 0.18s ease-out;
+}
+
+.modal-content {
+  width: 100%;
+  max-width: 460px;
+  background-color: var(--bg-modal);
+  color: var(--text-bright);
+  padding: 25px 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border-card);
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  animation: fadeInModal 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.modal-title {
+  margin: 0 0 14px;
+}
+
+.modal-title--prestige {
+  color: #a45eff;
+}
+
+.modal-title--warning {
+  color: var(--accent-warning);
+}
+
+.modal-title--danger {
+  color: var(--accent-danger);
+}
+
+.modal-message {
+  margin: 0 0 22px;
+  font-size: 1.05em;
+  line-height: 1.5;
+  color: #ddd;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.modal-btn {
+  min-width: 120px;
+  padding: 10px 20px;
+  font-weight: 700;
+  border-radius: 5px;
+}
+
+.modal-btn--prestige {
+  background-color: var(--accent-prestige);
+}
+
+.modal-btn--prestige:hover {
+  background-color: var(--accent-prestige-hover);
+  transform: translateY(-1px);
+  filter: none;
+}
+
+.modal-btn--danger {
+  background-color: var(--accent-danger);
+}
+
+.modal-btn--danger:hover {
+  background-color: var(--accent-danger-hover);
+  transform: translateY(-1px);
+  filter: none;
+}
+
+.modal-btn--cancel {
+  background-color: #555;
+}
+
+.modal-btn--cancel:hover {
+  background-color: #6d6d6d;
+  transform: translateY(-1px);
+  filter: none;
+}
+
+/* --- Animations --- */
 @keyframes pulse {
   0% {
     transform: scale(1);
   }
-  50% {
-    transform: scale(1.05);
+  45% {
+    transform: scale(1.045);
   }
   100% {
     transform: scale(1);
@@ -64,47 +499,28 @@ button {
 }
 
 .pulse-animation {
-  animation: pulse 0.3s ease-in-out;
+  animation: pulse 0.24s ease-out;
 }
 
-/* Floating text animation */
-@keyframes float-up {
+@keyframes floatUp {
   0% {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.75);
+  }
+  18% {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate(calc(-50% + var(--drift-x, 0px) * 0.25), -10px) scale(1.12);
   }
   100% {
     opacity: 0;
-    transform: translateY(-50px);
+    transform: translate(calc(-50% + var(--drift-x, 0px)), -54px) scale(0.92);
   }
 }
 
-.click-effect {
-  animation: float-up 1s ease-out forwards;
-  text-shadow: 0 0 5px rgba(255, 255, 255, 0.7);
-  z-index: 10;
-}
-
-/* Make the button have a nice press effect */
-button:active:not(:disabled) {
-  transform: scale(0.98);
-  transition: transform 0.1s;
-}
-
-/* Add a subtle transition to buttons */
-button {
-  transition: all 0.2s ease;
-}
-
-button:hover:not(:disabled) {
-  filter: brightness(1.1);
-}
-
-/* --- Upgrade Unlock Animation --- */
 @keyframes fadeSlideIn {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -112,65 +528,183 @@ button:hover:not(:disabled) {
   }
 }
 
-.upgrade-item {
-  animation: fadeSlideIn 0.4s ease-out forwards;
-  /* Add a subtle border or background for separation if desired */
-   border-bottom: 1px solid rgba(80, 80, 80, 0.5); 
-   /* background-color: rgba(255, 255, 255, 0.02); */
-   /* border-radius: 3px; */
+@keyframes purchaseFlash {
+  0% {
+    background-color: rgba(76, 175, 80, 0.22);
+  }
+  100% {
+    background-color: transparent;
+  }
 }
 
-/* Ensure the last item doesn't have the border */
-.upgrade-item:last-child {
-   border-bottom: none;
+.upgrade-row--purchased {
+  animation: purchaseFlash 0.42s ease-out;
 }
 
-/* Optional: Style adjustments for buttons within upgrades */
-.upgrade-item button {
-    margin-bottom: 0; /* Remove default button margin if needed */
+@keyframes levelPop {
+  0% {
+    transform: scale(1);
+    color: var(--accent-earn);
+  }
+  45% {
+    transform: scale(1.22);
+    color: #7ee283;
+  }
+  100% {
+    transform: scale(1);
+    color: #ccc;
+  }
 }
 
-/* --- Minimalistic Scrollbar for Upgrade List --- */
-
-/* For WebKit Browsers (Chrome, Safari, Edge) */
-.upgrade-list-container::-webkit-scrollbar {
-  width: 6px; /* Width of the scrollbar */
+.level-pop {
+  animation: levelPop 0.32s ease-out;
 }
 
-.upgrade-list-container::-webkit-scrollbar-track {
-  background: #2c2c2c; /* Background of the scrollbar track */
-  border-radius: 3px;
+@keyframes statPop {
+  0% {
+    transform: scale(1);
+    color: var(--accent-earn);
+  }
+  45% {
+    transform: scale(1.07);
+    color: #7ee283;
+  }
+  100% {
+    transform: scale(1);
+    color: #ccc;
+  }
 }
 
-.upgrade-list-container::-webkit-scrollbar-thumb {
-  background-color: #555; /* Color of the scrollbar thumb */
-  border-radius: 3px;
-  border: 1px solid #2c2c2c; /* Border matching the track */
+.stat-pop {
+  animation: statPop 0.34s ease-out;
 }
 
-.upgrade-list-container::-webkit-scrollbar-thumb:hover {
-  background-color: #777; /* Slightly lighter thumb on hover */
+@keyframes prestigeGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 6px rgba(138, 43, 226, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(164, 94, 255, 0.72);
+  }
 }
 
-/* For Firefox */
-.upgrade-list-container {
-  scrollbar-width: thin; /* Use 'thin' */
-  scrollbar-color: #555 #2c2c2c; /* thumb color track color */
+@keyframes prestigeFlash {
+  0% {
+    transform: scale(1.06);
+    color: #cfa6ff;
+    text-shadow: 0 0 22px rgba(164, 94, 255, 0.85);
+  }
+  100% {
+    transform: scale(1);
+    color: inherit;
+    text-shadow: none;
+  }
 }
 
-/* --- Optional: To completely hide scrollbar but keep functionality --- */
-/* Uncomment the block below if you prefer the scrollbar to be invisible */
-/*
-.upgrade-list-container::-webkit-scrollbar {
-  display: none; 
-  width: 0;
-  height: 0;
+.prestige-flash {
+  animation: prestigeFlash 0.65s ease-out;
 }
-.upgrade-list-container {
-  scrollbar-width: none; 
-  -ms-overflow-style: none; 
+
+@keyframes prestigeCardFlash {
+  0% {
+    border-color: #b47cff;
+    box-shadow: 0 0 18px rgba(164, 94, 255, 0.5);
+  }
+  100% {
+    border-color: var(--border-card);
+    box-shadow: none;
+  }
 }
-.upgrade-list-container {
-  padding-right: 0px; // Reset padding if scrollbar is hidden
+
+.prestige-card--flash {
+  animation: prestigeCardFlash 0.75s ease-out;
 }
-*/
+
+@keyframes saveFade {
+  0% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.75;
+  }
+  65% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes fadeInOverlay {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fadeInModal {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* --- Responsive Breakpoints --- */
+@media (max-width: 1024px) {
+  #root {
+    padding: 1.5rem 1.25rem;
+  }
+
+  .game-layout {
+    gap: 1.75rem;
+  }
+
+  .column-main {
+    order: -1;
+    flex-basis: 100%;
+    max-width: 620px;
+  }
+}
+
+@media (max-width: 520px) {
+  #root {
+    padding: 1rem 0.75rem;
+  }
+
+  h1 {
+    font-size: 2.4em;
+  }
+
+  .upgrade-row__info {
+    width: 96px;
+    font-size: 0.82em;
+  }
+
+  .upgrade-row__effect {
+    width: 82px;
+    font-size: 0.8em;
+  }
+
+  .upgrade-btn {
+    font-size: 0.8em;
+    padding: 0.45em 0.5em;
+  }
+}
+
+/* --- Reduced Motion --- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
