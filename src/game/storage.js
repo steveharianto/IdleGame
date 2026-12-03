@@ -16,6 +16,7 @@ export function createInitialState(now = Date.now()) {
 
   return {
     coins: 0,
+    runEarnings: 0,
     coinsPerSecond: calculateTotalCps(upgrades, prestigePoints),
     lastUpdate: now,
     upgrades,
@@ -50,7 +51,7 @@ function normalizeHistory(rawHistory, fallbackTimestamp, fallbackTotalEarnings) 
 
 /**
  * Loads saved state from localStorage, merges new upgrades safely,
- * and computes any offline progress accrued since the last save.
+ * migrates runEarnings if missing, and computes offline progress.
  */
 export function loadGameSession(now = Date.now()) {
   const fallbackState = createInitialState(now);
@@ -75,6 +76,9 @@ export function loadGameSession(now = Date.now()) {
     const coinsPerSecond = calculateTotalCps(upgrades, prestigePoints);
     const savedCoins = Number(parsed.coins) || 0;
     const savedTotalEarnings = Number(parsed.totalEarnings) || savedCoins;
+    const savedRunEarnings = Number.isFinite(Number(parsed.runEarnings))
+      ? Number(parsed.runEarnings)
+      : Math.max(savedCoins, 0);
     const savedHighestCoins = Number(parsed.highestCoins) || savedCoins;
     const savedLastUpdate = Number(parsed.lastUpdate) || now;
 
@@ -89,12 +93,14 @@ export function loadGameSession(now = Date.now()) {
     }
 
     const coins = roundCoins(savedCoins + offlineEarnings);
+    const runEarnings = savedRunEarnings + offlineEarnings;
     const totalEarnings = savedTotalEarnings + offlineEarnings;
     const highestCoins = Math.max(savedHighestCoins, coins);
 
     const initialState = {
       ...fallbackState,
       coins,
+      runEarnings,
       coinsPerSecond,
       lastUpdate: now,
       upgrades,

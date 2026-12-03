@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
-import { PRESTIGE_REQUIREMENT } from '../game/config';
+import { formatNumber } from '../game/format';
 
 function PrestigeCard({
-  coins,
   prestigePoints,
-  prestigeGain,
+  prestigeProgress,
   prestigeCpsBonus,
   prestigeClickBonus,
   prestigeFlashTick,
@@ -17,8 +16,6 @@ function PrestigeCard({
     const raf = requestAnimationFrame(() => setIsFlashing(true));
     return () => cancelAnimationFrame(raf);
   }, [prestigeFlashTick]);
-
-  const showGainPreview = coins >= PRESTIGE_REQUIREMENT / 10;
 
   return (
     <section
@@ -36,11 +33,29 @@ function PrestigeCard({
         CPS Bonus: x{prestigeCpsBonus.toFixed(2)} | Click Bonus: x
         {prestigeClickBonus.toFixed(2)}
       </p>
-      {showGainPreview && (
+
+      {prestigeProgress.unlocked && (
         <p className="prestige-card__preview">
-          Gain on Prestige: +{prestigeGain} points
+          Gain on Prestige: +{prestigeProgress.gain} points
         </p>
       )}
+
+      <div className="prestige-progress">
+        <div className="prestige-progress__meta">
+          <span>
+            {prestigeProgress.unlocked
+              ? `Next +1 pt at $${formatNumber(prestigeProgress.target)}`
+              : `Unlock Prestige: $${formatNumber(prestigeProgress.current)} / $${formatNumber(prestigeProgress.target)}`}
+          </span>
+          <span>{Math.floor(prestigeProgress.progressPercent)}%</span>
+        </div>
+        <div className="prestige-progress__track" aria-hidden="true">
+          <div
+            className="prestige-progress__fill"
+            style={{ width: `${prestigeProgress.progressPercent}%` }}
+          />
+        </div>
+      </div>
     </section>
   );
 }

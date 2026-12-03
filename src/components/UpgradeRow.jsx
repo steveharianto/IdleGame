@@ -1,44 +1,60 @@
 import { useEffect, useRef, useState } from 'react';
 import { CLICKER_UPGRADE_ID } from '../game/config';
-import { formatCompactNumber, formatNumber } from '../game/format';
-import { getUpgradeGainPreview, getUpgradePurchaseDetails } from '../game/formulas';
+import { formatCompactNumber, formatEta, formatNumber } from '../game/format';
+import {
+  getUpgradeGainPreview,
+  getUpgradeMilestoneInfo,
+  getUpgradePurchaseDetails,
+} from '../game/formulas';
 
 function UpgradeRow({
   upgrade,
+  allUpgrades,
   coins,
+  coinsPerSecond,
   buyMultiplier,
   prestigePoints,
   onBuy,
 }) {
-  const [isFlashing, setIsFlashing] = useState(false);
+  const [flashMode, setFlashMode] = useState(null);
+  const milestoneInfo = getUpgradeMilestoneInfo(upgrade.level);
+
   const prevLevelRef = useRef(upgrade.level);
+  const prevMilestoneCountRef = useRef(milestoneInfo.count);
 
   useEffect(() => {
     if (upgrade.level > prevLevelRef.current) {
-      setIsFlashing(false);
-      const raf = requestAnimationFrame(() => setIsFlashing(true));
+      const crossedMilestone = milestoneInfo.count > prevMilestoneCountRef.current;
+      const nextMode = crossedMilestone ? 'milestone' : 'purchased';
+
+      setFlashMode(null);
+      const raf = requestAnimationFrame(() => setFlashMode(nextMode));
+
       prevLevelRef.current = upgrade.level;
+      prevMilestoneCountRef.current = milestoneInfo.count;
       return () => cancelAnimationFrame(raf);
     }
-    prevLevelRef.current = upgrade.level;
-    return undefined;
-  }, [upgrade.level]);
 
-  const { quantity, cost, canAfford, isMaxMode, progress } =
+    prevLevelRef.current = upgrade.level;
+    prevMilestoneCountRef.current = milestoneInfo.count;
+    return undefined;
+  }, [upgrade.level, milestoneInfo.count]);
+
+  const { quantity, previewQuantity, cost, canAfford, isMaxMode, progress } =
     getUpgradePurchaseDetails(upgrade, coins, buyMultiplier);
 
   const effectGain = getUpgradeGainPreview(
     upgrade,
-    quantity,
-    buyMultiplier,
+    previewQuantity,
     prestigePoints,
+    allUpgrades,
   );
 
   const isClicker = upgrade.id === CLICKER_UPGRADE_ID;
   let effectDisplay;
   if (isClicker) {
     const formattedClick =
-      effectGain >= 1000 ? formatCompactNumber(effectGain) : Math.round(effectGain);
+      effectGain >= 1000 ? formatCompactNumber(effectGain) : formatNumber(effectGain, { decimals: 1, smallDecimals: 0 });
     effectDisplay = `+${formattedClick}/click`;
   } else if (effectGain === 0) {
     effectDisplay = '+0/s';
@@ -47,24 +63,54 @@ function UpgradeRow({
   }
 
   const quantityLabel = isMaxMode ? `Max (${quantity})` : `x${quantity}`;
+  const eta = !canAfford && coinsPerSecond > 0 ? formatEta((cost - coins) / coinsPerSecond) : null;
+  const buttonTitle = eta ? `Buy ${quantityLabel} · Ready in ${eta}` : `Buy ${quantityLabel}`;
+
+  const milestoneTitle =
+    milestoneInfo.nextThreshold !== null
+      ? `Next 2× boost at Lv. ${milestoneInfo.nextThreshold} (${upgrade.level}/${milestoneInfo.nextThreshold})`
+      : `Max milestone reached (×${milestoneInfo.multiplier})`;
+
+  const rowFlashClass =
+    flashMode === 'milestone'
+      ? ' upgrade-row--milestone'
+      : flashMode === 'purchased'
+        ? ' upgrade-row--purchased'
+        : '';
 
   return (
     <div className="upgrade-item">
       <div
-        className={`upgrade-row${isFlashing ? ' upgrade-row--purchased' : ''}`}
+        className={`upgrade-row${rowFlashClass}`}
         onAnimationEnd={(event) => {
-          if (event.animationName === 'purchaseFlash') {
-            setIsFlashing(false);
+          if (
+            event.animationName === 'purchaseFlash' ||
+            event.animationName === 'milestoneFlash'
+          ) {
+            setFlashMode(null);
           }
         }}
       >
-        <div className="upgrade-row__info">
-          <span className="upgrade-row__name">{upgrade.name}</span>{' '}
-          <span
-            className={`upgrade-row__level tabular-nums${isFlashing ? ' level-pop' : ''}`}
-          >
-            ({upgrade.level})
-          </span>
+        <div className="upgrade-row__info" title={milestoneTitle}>
+          <div className="upgrade-row__title-line">
+            <span className="upgrade-row__name">{upgrade.name}</span>{' '}
+            <span
+              className={`upgrade-row__level tabular-nums${flashMode ? ' level-pop' : ''}`}
+            >
+              ({upgrade.level})
+            </span>
+            {milestoneInfo.multiplier > 1 && (
+              <span className="milestone-badge tabular-nums">
+                ×{milestoneInfo.multiplier}
+              </span>
+            )}
+          </div>
+          <div className="milestone-bar" aria-hidden="true">
+            <div
+              className="milestone-bar__fill"
+              style={{ width: `${milestoneInfo.progressPercent}%` }}
+            />
+          </div>
         </div>
 
         <button
@@ -72,7 +118,7 @@ function UpgradeRow({
           className={`upgrade-btn tabular-nums${canAfford ? ' upgrade-btn--ready' : ' upgrade-btn--locked'}`}
           onClick={() => onBuy(upgrade.id)}
           disabled={!canAfford}
-          title={`Buy ${quantityLabel}`}
+          title={buttonTitle}
         >
           {!canAfford && (
             <span

@@ -1,8 +1,10 @@
+import { formatNumber } from '../game/format';
 import UpgradeRow from './UpgradeRow';
 
 function UpgradeList({
   upgrades,
   coins,
+  coinsPerSecond,
   totalEarnings,
   buyMultiplier,
   prestigePoints,
@@ -12,6 +14,14 @@ function UpgradeList({
   const visibleUpgrades = upgrades.filter(
     (upgrade) => totalEarnings >= upgrade.baseCost || upgrade.level > 0,
   );
+
+  const nextLockedUpgrade = upgrades.find(
+    (upgrade) => totalEarnings < upgrade.baseCost && upgrade.level === 0,
+  );
+
+  const teaserProgress = nextLockedUpgrade
+    ? Math.min(100, Math.max(0, (totalEarnings / nextLockedUpgrade.baseCost) * 100))
+    : 0;
 
   return (
     <section className="upgrades-section" aria-label="Upgrades">
@@ -31,12 +41,39 @@ function UpgradeList({
           <UpgradeRow
             key={upgrade.id}
             upgrade={upgrade}
+            allUpgrades={upgrades}
             coins={coins}
+            coinsPerSecond={coinsPerSecond}
             buyMultiplier={buyMultiplier}
             prestigePoints={prestigePoints}
             onBuy={onBuyUpgrade}
           />
         ))}
+
+        {nextLockedUpgrade && (
+          <div className="upgrade-item upgrade-teaser" aria-label="Next upgrade unlock">
+            <div className="upgrade-row">
+              <div className="upgrade-row__info">
+                <span className="upgrade-teaser__mystery">???</span>
+              </div>
+
+              <div className="teaser-progress">
+                <span
+                  className="teaser-progress__fill"
+                  style={{ width: `${teaserProgress}%` }}
+                  aria-hidden="true"
+                />
+                <span className="teaser-label tabular-nums">
+                  Unlocks at ${formatNumber(nextLockedUpgrade.baseCost)}
+                </span>
+              </div>
+
+              <div className="upgrade-row__effect upgrade-teaser__pct tabular-nums">
+                {Math.floor(teaserProgress)}%
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

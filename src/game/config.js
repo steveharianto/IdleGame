@@ -9,11 +9,15 @@ export const BASE_PASSIVE_CPS = 0.1;
 export const UPGRADE_COST_MULTIPLIER = 1.15;
 
 export const PRESTIGE_REQUIREMENT = 1e6;
-export const PRESTIGE_CPS_MULTIPLIER = 1.02;
-export const PRESTIGE_CLICK_MULTIPLIER = 1.015;
+export const PRESTIGE_CPS_BONUS_PER_POINT = 0.10;
+export const PRESTIGE_CLICK_BONUS_PER_POINT = 0.08;
 
 export const CLICKER_UPGRADE_ID = 1;
+export const CLICKER_CPS_SYNERGY_PER_LEVEL = 0.005;
 export const BUY_MULTIPLIERS = [1, 10, 100, 'max'];
+
+export const UPGRADE_MILESTONES = [10, 25, 50, 100, 150, 200];
+export const MILESTONE_MULTIPLIER = 2;
 
 export const UPGRADE_DEFINITIONS = [
   { id: 1, name: 'Clicker', baseCost: 10, effect: 1 },

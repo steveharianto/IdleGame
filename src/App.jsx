@@ -4,6 +4,7 @@ import EarningsChart from './components/EarningsChart';
 import GameStats from './components/GameStats';
 import { ConfirmModal, InfoModal } from './components/Modal';
 import PrestigeCard from './components/PrestigeCard';
+import Toast from './components/Toast';
 import UpgradeDistributionChart from './components/UpgradeDistributionChart';
 import UpgradeList from './components/UpgradeList';
 import { useIdleGame } from './hooks/useIdleGame';
@@ -14,12 +15,13 @@ function App() {
     gameState,
     buyMultiplier,
     clickValue,
-    prestigeGain,
+    prestigeProgress,
     canPrestige,
     prestigeCpsBonus,
     prestigeClickBonus,
     infoModal,
     confirmModal,
+    toasts,
     saveTick,
     prestigeFlashTick,
     handleManualClick,
@@ -30,6 +32,7 @@ function App() {
     closeInfoModal,
     closeConfirmModal,
     handleConfirmAction,
+    dismissToast,
   } = useIdleGame();
 
   const {
@@ -54,6 +57,7 @@ function App() {
         onConfirm={handleConfirmAction}
         onCancel={closeConfirmModal}
       />
+      <Toast toasts={toasts} onDismiss={dismissToast} />
 
       <main className="game-layout">
         <aside className="column-stats">
@@ -77,9 +81,8 @@ function App() {
           />
 
           <PrestigeCard
-            coins={coins}
             prestigePoints={prestigePoints}
-            prestigeGain={prestigeGain}
+            prestigeProgress={prestigeProgress}
             prestigeCpsBonus={prestigeCpsBonus}
             prestigeClickBonus={prestigeClickBonus}
             prestigeFlashTick={prestigeFlashTick}
@@ -88,6 +91,7 @@ function App() {
           <UpgradeList
             upgrades={upgrades}
             coins={coins}
+            coinsPerSecond={coinsPerSecond}
             totalEarnings={totalEarnings}
             buyMultiplier={buyMultiplier}
             prestigePoints={prestigePoints}

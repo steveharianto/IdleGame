@@ -52,3 +52,23 @@ export function formatDuration(ms) {
 
   return parts.join(' ');
 }
+
+/**
+ * Formats an estimated wait time in seconds for locked upgrade tooltips.
+ */
+export function formatEta(seconds) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return null;
+  if (seconds < 1) return '<1s';
+  if (seconds < 60) return `~${Math.ceil(seconds)}s`;
+  if (seconds < 3600) {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.ceil(seconds % 60);
+    return secs === 60 ? `~${mins + 1}m` : `~${mins}m ${secs}s`;
+  }
+  if (seconds < 86400) {
+    const hrs = Math.floor(seconds / 3600);
+    const mins = Math.floor((seconds % 3600) / 60);
+    return mins > 0 ? `~${hrs}h ${mins}m` : `~${hrs}h`;
+  }
+  return '>1d';
+}

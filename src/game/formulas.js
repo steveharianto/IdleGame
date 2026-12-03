@@ -1,33 +1,101 @@
 import {
   BASE_PASSIVE_CPS,
+  CLICKER_CPS_SYNERGY_PER_LEVEL,
   CLICKER_UPGRADE_ID,
-  PRESTIGE_CLICK_MULTIPLIER,
-  PRESTIGE_CPS_MULTIPLIER,
+  MILESTONE_MULTIPLIER,
+  PRESTIGE_CLICK_BONUS_PER_POINT,
+  PRESTIGE_CPS_BONUS_PER_POINT,
   PRESTIGE_REQUIREMENT,
   UPGRADE_COST_MULTIPLIER,
+  UPGRADE_MILESTONES,
 } from './config';
 
 export function roundCoins(value) {
   return Number(value.toFixed(10));
 }
 
-export function calculatePrestigeGain(coins) {
-  if (coins < PRESTIGE_REQUIREMENT) return 0;
-  return Math.floor(5 * Math.cbrt(coins / PRESTIGE_REQUIREMENT));
+/**
+ * Computes milestone progress and cumulative output multiplier for an upgrade level.
+ */
+export function getUpgradeMilestoneInfo(level) {
+  let count = 0;
+  for (const threshold of UPGRADE_MILESTONES) {
+    if (level >= threshold) {
+      count += 1;
+    } else {
+      break;
+    }
+  }
+
+  const prevThreshold = count > 0 ? UPGRADE_MILESTONES[count - 1] : 0;
+  const nextThreshold =
+    count < UPGRADE_MILESTONES.length ? UPGRADE_MILESTONES[count] : null;
+  const multiplier = Math.pow(MILESTONE_MULTIPLIER, count);
+
+  const progressPercent =
+    nextThreshold === null
+      ? 100
+      : Math.min(100, Math.max(0, ((level - prevThreshold) / (nextThreshold - prevThreshold)) * 100));
+
+  return {
+    count,
+    multiplier,
+    prevThreshold,
+    nextThreshold,
+    progressPercent,
+  };
+}
+
+export function calculatePrestigeGain(runEarnings) {
+  if (runEarnings < PRESTIGE_REQUIREMENT) return 0;
+  return Math.floor(5 * Math.cbrt(runEarnings / PRESTIGE_REQUIREMENT));
+}
+
+export function getEarningsForPrestigePoints(points) {
+  if (points <= 0) return 0;
+  return PRESTIGE_REQUIREMENT * Math.pow(points / 5, 3);
+}
+
+export function getPrestigeProgress(runEarnings) {
+  const gain = calculatePrestigeGain(runEarnings);
+
+  if (gain <= 0) {
+    return {
+      unlocked: false,
+      gain: 0,
+      current: runEarnings,
+      target: PRESTIGE_REQUIREMENT,
+      progressPercent: Math.min(100, Math.max(0, (runEarnings / PRESTIGE_REQUIREMENT) * 100)),
+    };
+  }
+
+  const prevTarget = getEarningsForPrestigePoints(gain);
+  const nextTarget = getEarningsForPrestigePoints(gain + 1);
+  const span = Math.max(1, nextTarget - prevTarget);
+
+  return {
+    unlocked: true,
+    gain,
+    current: runEarnings,
+    prevTarget,
+    target: nextTarget,
+    progressPercent: Math.min(100, Math.max(0, ((runEarnings - prevTarget) / span) * 100)),
+  };
 }
 
 export function calculatePrestigeCpsBonus(prestigePoints) {
-  return Math.pow(PRESTIGE_CPS_MULTIPLIER, prestigePoints);
+  return 1 + prestigePoints * PRESTIGE_CPS_BONUS_PER_POINT;
 }
 
 export function calculatePrestigeClickBonus(prestigePoints) {
-  return Math.pow(PRESTIGE_CLICK_MULTIPLIER, prestigePoints);
+  return 1 + prestigePoints * PRESTIGE_CLICK_BONUS_PER_POINT;
 }
 
 export function calculateBaseCps(upgrades) {
   return upgrades.reduce((sum, upgrade) => {
     if (upgrade.id === CLICKER_UPGRADE_ID) return sum;
-    return sum + upgrade.effect * upgrade.level;
+    const { multiplier } = getUpgradeMilestoneInfo(upgrade.level);
+    return sum + upgrade.effect * upgrade.level * multiplier;
   }, BASE_PASSIVE_CPS);
 }
 
@@ -37,8 +105,14 @@ export function calculateTotalCps(upgrades, prestigePoints) {
 
 export function calculateClickValue(upgrades, prestigePoints) {
   const clicker = upgrades.find((u) => u.id === CLICKER_UPGRADE_ID);
-  const baseClick = 1 + (clicker?.level || 0);
-  return baseClick * calculatePrestigeClickBonus(prestigePoints);
+  const clickerLevel = clicker?.level || 0;
+  const { multiplier } = getUpgradeMilestoneInfo(clickerLevel);
+
+  const baseClick = (1 + clickerLevel * multiplier) * calculatePrestigeClickBonus(prestigePoints);
+  const totalCps = calculateTotalCps(upgrades, prestigePoints);
+  const cpsSynergy = totalCps * clickerLevel * CLICKER_CPS_SYNERGY_PER_LEVEL;
+
+  return baseClick + cpsSynergy;
 }
 
 export function getSingleLevelCost(baseCost, level) {
@@ -72,7 +146,8 @@ export function calculateMaxAffordable(upgrade, coins) {
 }
 
 /**
- * Resolves the effective purchase quantity, cost, and affordability for an upgrade row.
+ * Resolves purchase quantity, cost, affordability, and progress bar fill.
+ * When in 'max' mode and 0 are affordable, previews the cost/progress of 1 level.
  */
 export function getUpgradePurchaseDetails(upgrade, coins, buyMultiplier) {
   const isMaxMode = buyMultiplier === 'max';
@@ -80,17 +155,20 @@ export function getUpgradePurchaseDetails(upgrade, coins, buyMultiplier) {
     ? calculateMaxAffordable(upgrade, coins)
     : Number(buyMultiplier);
 
-  const cost = getBulkUpgradeCost(upgrade, quantity);
   const isMaxZero = isMaxMode && quantity === 0;
+  const previewQuantity = isMaxZero ? 1 : quantity;
+  const cost = getBulkUpgradeCost(upgrade, previewQuantity);
   const canAfford = quantity > 0 && coins >= cost;
 
-  let progress = 100;
-  if (!canAfford) {
-    progress = cost > 0 && !isMaxZero ? Math.min(100, (coins / cost) * 100) : 0;
-  }
+  const progress = canAfford
+    ? 100
+    : cost > 0
+      ? Math.min(100, Math.max(0, (coins / cost) * 100))
+      : 0;
 
   return {
     quantity,
+    previewQuantity,
     cost,
     canAfford,
     isMaxMode,
@@ -100,21 +178,22 @@ export function getUpgradePurchaseDetails(upgrade, coins, buyMultiplier) {
 }
 
 /**
- * Computes the incremental effect gained by buying `quantity` levels of an upgrade.
+ * Computes the exact incremental output gained by buying `previewQuantity` levels,
+ * automatically reflecting any milestone multipliers crossed by the purchase.
  */
-export function getUpgradeGainPreview(upgrade, quantity, buyMultiplier, prestigePoints) {
-  const isClicker = upgrade.id === CLICKER_UPGRADE_ID;
-  const multiplier = isClicker
-    ? calculatePrestigeClickBonus(prestigePoints)
-    : calculatePrestigeCpsBonus(prestigePoints);
+export function getUpgradeGainPreview(upgrade, previewQuantity, prestigePoints, allUpgrades) {
+  const qty = Math.max(1, previewQuantity);
+  const nextUpgrades = allUpgrades.map((u) =>
+    u.id === upgrade.id ? { ...u, level: u.level + qty } : u,
+  );
 
-  if (quantity > 0) {
-    return upgrade.effect * quantity * multiplier;
+  if (upgrade.id === CLICKER_UPGRADE_ID) {
+    const currentClick = calculateClickValue(allUpgrades, prestigePoints);
+    const nextClick = calculateClickValue(nextUpgrades, prestigePoints);
+    return Math.max(0, nextClick - currentClick);
   }
 
-  if (buyMultiplier !== 1) {
-    return 0;
-  }
-
-  return upgrade.effect * multiplier;
+  const currentCps = calculateTotalCps(allUpgrades, prestigePoints);
+  const nextCps = calculateTotalCps(nextUpgrades, prestigePoints);
+  return Math.max(0, nextCps - currentCps);
 }

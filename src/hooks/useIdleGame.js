@@ -13,6 +13,8 @@ import {
   calculatePrestigeCpsBonus,
   calculatePrestigeGain,
   calculateTotalCps,
+  getPrestigeProgress,
+  getUpgradeMilestoneInfo,
   getUpgradePurchaseDetails,
   roundCoins,
 } from '../game/formulas';
@@ -23,6 +25,22 @@ import {
   loadGameSession,
   saveGameState,
 } from '../game/storage';
+
+const MAX_VISIBLE_TOASTS = 2;
+
+function getUnlockedIds(state) {
+  return new Set(
+    state.upgrades
+      .filter((u) => state.totalEarnings >= u.baseCost || u.level > 0)
+      .map((u) => u.id),
+  );
+}
+
+function getMilestoneCounts(upgrades) {
+  return new Map(
+    upgrades.map((u) => [u.id, getUpgradeMilestoneInfo(u.level).count]),
+  );
+}
 
 export function useIdleGame() {
   const [session] = useState(() => loadGameSession());
@@ -39,6 +57,7 @@ export function useIdleGame() {
   );
   const [confirmModal, setConfirmModal] = useState(null);
 
+  const [toasts, setToasts] = useState([]);
   const [saveTick, setSaveTick] = useState(0);
   const [prestigeFlashTick, setPrestigeFlashTick] = useState(0);
 
@@ -47,6 +66,24 @@ export function useIdleGame() {
 
   const isFirstPersistRef = useRef(true);
   const skipNextSaveRef = useRef(false);
+
+  const toastIdRef = useRef(0);
+  const unlockedIdsRef = useRef(getUnlockedIds(session.initialState));
+  const milestoneCountsRef = useRef(getMilestoneCounts(session.initialState.upgrades));
+  const prestigeReadyRef = useRef(
+    session.initialState.runEarnings >= PRESTIGE_REQUIREMENT &&
+      calculatePrestigeGain(session.initialState.runEarnings) > 0,
+  );
+
+  const enqueueToast = useCallback((text, variant = 'unlock') => {
+    setToasts((prev) =>
+      [...prev, { id: ++toastIdRef.current, text, variant }].slice(-MAX_VISIBLE_TOASTS),
+    );
+  }, []);
+
+  const dismissToast = useCallback((id) => {
+    setToasts((prev) => prev.filter((toast) => toast.id !== id));
+  }, []);
 
   const triggerSave = useCallback((stateToSave) => {
     if (saveGameState(stateToSave)) {
@@ -72,6 +109,7 @@ export function useIdleGame() {
         return {
           ...prev,
           coins: nextCoins,
+          runEarnings: prev.runEarnings + increment,
           totalEarnings: prev.totalEarnings + increment,
           highestCoins: Math.max(prev.highestCoins, nextCoins),
           lastUpdate: now,
@@ -152,6 +190,49 @@ export function useIdleGame() {
     };
   }, []);
 
+  // Detect new tier unlocks
+  useEffect(() => {
+    for (const upgrade of gameState.upgrades) {
+      const isUnlocked = gameState.totalEarnings >= upgrade.baseCost || upgrade.level > 0;
+      if (isUnlocked && !unlockedIdsRef.current.has(upgrade.id)) {
+        unlockedIdsRef.current.add(upgrade.id);
+        enqueueToast(`Unlocked: ${upgrade.name}!`, 'unlock');
+      }
+    }
+  }, [gameState.totalEarnings, gameState.upgrades, enqueueToast]);
+
+  // Detect upgrade milestone thresholds
+  useEffect(() => {
+    for (const upgrade of gameState.upgrades) {
+      const prevCount = milestoneCountsRef.current.get(upgrade.id) || 0;
+      const info = getUpgradeMilestoneInfo(upgrade.level);
+
+      if (info.count > prevCount) {
+        milestoneCountsRef.current.set(upgrade.id, info.count);
+        enqueueToast(
+          `${upgrade.name} Lv. ${info.prevThreshold} — ${info.multiplier}× Output!`,
+          'milestone',
+        );
+      } else if (info.count < prevCount) {
+        milestoneCountsRef.current.set(upgrade.id, info.count);
+      }
+    }
+  }, [gameState.upgrades, enqueueToast]);
+
+  const prestigeProgress = getPrestigeProgress(gameState.runEarnings);
+  const prestigeGain = prestigeProgress.gain;
+  const canPrestige = gameState.runEarnings >= PRESTIGE_REQUIREMENT && prestigeGain > 0;
+
+  // Detect Prestige threshold transition
+  useEffect(() => {
+    if (canPrestige && !prestigeReadyRef.current) {
+      prestigeReadyRef.current = true;
+      enqueueToast(`Prestige Ready! (+${prestigeGain} pts)`, 'prestige');
+    } else if (!canPrestige && prestigeReadyRef.current) {
+      prestigeReadyRef.current = false;
+    }
+  }, [canPrestige, prestigeGain, enqueueToast]);
+
   const handleManualClick = useCallback(() => {
     const current = latestStateRef.current;
     const clickValue = calculateClickValue(current.upgrades, current.prestigePoints);
@@ -163,6 +244,7 @@ export function useIdleGame() {
       return {
         ...prev,
         coins: nextCoins,
+        runEarnings: prev.runEarnings + preciseClickValue,
         totalClicks: prev.totalClicks + 1,
         manualEarnings: prev.manualEarnings + preciseClickValue,
         totalEarnings: prev.totalEarnings + preciseClickValue,
@@ -215,9 +297,12 @@ export function useIdleGame() {
   }, []);
 
   const executePrestige = useCallback(() => {
+    milestoneCountsRef.current = new Map();
+    prestigeReadyRef.current = false;
+
     setGameState((prev) => {
-      const gain = calculatePrestigeGain(prev.coins);
-      if (prev.coins < PRESTIGE_REQUIREMENT || gain <= 0) return prev;
+      const gain = calculatePrestigeGain(prev.runEarnings);
+      if (prev.runEarnings < PRESTIGE_REQUIREMENT || gain <= 0) return prev;
 
       const nextPrestigePoints = prev.prestigePoints + gain;
       const resetUpgrades = createInitialUpgrades();
@@ -225,6 +310,7 @@ export function useIdleGame() {
       return {
         ...prev,
         coins: 0,
+        runEarnings: 0,
         coinsPerSecond: calculateTotalCps(resetUpgrades, nextPrestigePoints),
         upgrades: resetUpgrades,
         prestigePoints: nextPrestigePoints,
@@ -237,13 +323,13 @@ export function useIdleGame() {
   }, []);
 
   const requestPrestige = useCallback(() => {
-    const { coins } = latestStateRef.current;
-    const gain = calculatePrestigeGain(coins);
+    const { runEarnings } = latestStateRef.current;
+    const gain = calculatePrestigeGain(runEarnings);
 
-    if (coins < PRESTIGE_REQUIREMENT || gain <= 0) {
+    if (runEarnings < PRESTIGE_REQUIREMENT || gain <= 0) {
       setInfoModal({
         title: 'Prestige Locked',
-        message: `You need at least $${formatNumber(PRESTIGE_REQUIREMENT)} to prestige for points.`,
+        message: `You need at least $${formatNumber(PRESTIGE_REQUIREMENT)} in run earnings to prestige for points.`,
       });
       return;
     }
@@ -260,6 +346,10 @@ export function useIdleGame() {
   const executeHardReset = useCallback(() => {
     clearSavedGame();
     skipNextSaveRef.current = true;
+    unlockedIdsRef.current = new Set();
+    milestoneCountsRef.current = new Map();
+    prestigeReadyRef.current = false;
+    setToasts([]);
     setGameState(createInitialState(Date.now()));
   }, []);
 
@@ -283,8 +373,6 @@ export function useIdleGame() {
   }, [confirmModal]);
 
   const clickValue = calculateClickValue(gameState.upgrades, gameState.prestigePoints);
-  const prestigeGain = calculatePrestigeGain(gameState.coins);
-  const canPrestige = gameState.coins >= PRESTIGE_REQUIREMENT && prestigeGain > 0;
   const prestigeCpsBonus = calculatePrestigeCpsBonus(gameState.prestigePoints);
   const prestigeClickBonus = calculatePrestigeClickBonus(gameState.prestigePoints);
 
@@ -293,11 +381,13 @@ export function useIdleGame() {
     buyMultiplier,
     clickValue,
     prestigeGain,
+    prestigeProgress,
     canPrestige,
     prestigeCpsBonus,
     prestigeClickBonus,
     infoModal,
     confirmModal,
+    toasts,
     saveTick,
     prestigeFlashTick,
     handleManualClick,
@@ -308,5 +398,6 @@ export function useIdleGame() {
     closeInfoModal,
     closeConfirmModal,
     handleConfirmAction,
+    dismissToast,
   };
 }
