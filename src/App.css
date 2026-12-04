@@ -269,7 +269,7 @@
 }
 
 .upgrade-row__info {
-  width: 124px;
+  width: 132px;
   flex-shrink: 0;
   text-align: left;
   font-size: 0.88em;
@@ -314,6 +314,14 @@
   transition: width 0.2s ease-out;
 }
 
+.milestone-meta {
+  margin-top: 2px;
+  font-size: 0.74em;
+  color: #9a9a9a;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
 .upgrade-row__effect {
   width: 98px;
   flex-shrink: 0;
@@ -321,6 +329,11 @@
   font-size: 0.88em;
   color: #ccc;
   white-space: nowrap;
+}
+
+.upgrade-row__effect--milestone {
+  color: #ffd38a;
+  font-weight: 600;
 }
 
 .upgrade-btn {
@@ -863,7 +876,7 @@
   }
 
   .upgrade-row__info {
-    width: 96px;
+    width: 104px;
     font-size: 0.82em;
   }
 

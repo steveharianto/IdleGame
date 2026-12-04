@@ -151,9 +151,36 @@ export function calculateMaxAffordable(upgrade, coins) {
  */
 export function getUpgradePurchaseDetails(upgrade, coins, buyMultiplier) {
   const isMaxMode = buyMultiplier === 'max';
-  const quantity = isMaxMode
-    ? calculateMaxAffordable(upgrade, coins)
-    : Number(buyMultiplier);
+  const isNextMode = buyMultiplier === 'next';
+  const isMaxMilestoneMode = buyMultiplier === 'maxMilestone';
+  const isMilestoneMode = isNextMode || isMaxMilestoneMode;
+
+  let quantity = 0;
+  let targetMilestone = null;
+
+  if (isMaxMode) {
+    quantity = calculateMaxAffordable(upgrade, coins);
+  } else if (isNextMode) {
+    targetMilestone = getUpgradeMilestoneInfo(upgrade.level).nextThreshold;
+    quantity = targetMilestone !== null ? Math.max(1, targetMilestone - upgrade.level) : 1;
+  } else if (isMaxMilestoneMode) {
+    const { nextThreshold } = getUpgradeMilestoneInfo(upgrade.level);
+    if (nextThreshold === null) {
+      quantity = 1;
+    } else {
+      const maxAffordableLevel = upgrade.level + calculateMaxAffordable(upgrade, coins);
+      let highestReachable = null;
+      for (const threshold of UPGRADE_MILESTONES) {
+        if (threshold > upgrade.level && threshold <= maxAffordableLevel) {
+          highestReachable = threshold;
+        }
+      }
+      targetMilestone = highestReachable ?? nextThreshold;
+      quantity = Math.max(1, targetMilestone - upgrade.level);
+    }
+  } else {
+    quantity = Number(buyMultiplier);
+  }
 
   const isMaxZero = isMaxMode && quantity === 0;
   const previewQuantity = isMaxZero ? 1 : quantity;
@@ -173,6 +200,8 @@ export function getUpgradePurchaseDetails(upgrade, coins, buyMultiplier) {
     canAfford,
     isMaxMode,
     isMaxZero,
+    isMilestoneMode,
+    targetMilestone,
     progress,
   };
 }

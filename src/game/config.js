@@ -14,7 +14,7 @@ export const PRESTIGE_CLICK_BONUS_PER_POINT = 0.08;
 
 export const CLICKER_UPGRADE_ID = 1;
 export const CLICKER_CPS_SYNERGY_PER_LEVEL = 0.005;
-export const BUY_MULTIPLIERS = [1, 10, 100, 'max'];
+export const BUY_MULTIPLIERS = [1, 10, 100, 'next', 'maxMilestone', 'max'];
 
 export const UPGRADE_MILESTONES = [10, 25, 50, 100, 150, 200];
 export const MILESTONE_MULTIPLIER = 2;

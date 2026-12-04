@@ -32,7 +32,14 @@ function UpgradeList({
           onClick={onToggleMultiplier}
           title="Click to cycle buy amount"
         >
-          Buy: {buyMultiplier === 'max' ? 'Max' : `x${buyMultiplier}`}
+          Buy:{' '}
+          {buyMultiplier === 'max'
+            ? 'Max'
+            : buyMultiplier === 'maxMilestone'
+              ? 'Max 2×'
+              : buyMultiplier === 'next'
+                ? 'Next 2×'
+                : `x${buyMultiplier}`}
         </button>
       </div>
 

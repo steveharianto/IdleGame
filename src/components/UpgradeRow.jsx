@@ -40,8 +40,16 @@ function UpgradeRow({
     return undefined;
   }, [upgrade.level, milestoneInfo.count]);
 
-  const { quantity, previewQuantity, cost, canAfford, isMaxMode, progress } =
-    getUpgradePurchaseDetails(upgrade, coins, buyMultiplier);
+  const {
+    quantity,
+    previewQuantity,
+    cost,
+    canAfford,
+    isMaxMode,
+    isMilestoneMode,
+    targetMilestone,
+    progress,
+  } = getUpgradePurchaseDetails(upgrade, coins, buyMultiplier);
 
   const effectGain = getUpgradeGainPreview(
     upgrade,
@@ -62,7 +70,14 @@ function UpgradeRow({
     effectDisplay = `+${formatNumber(effectGain)}/s`;
   }
 
-  const quantityLabel = isMaxMode ? `Max (${quantity})` : `x${quantity}`;
+  const quantityLabel = isMaxMode
+    ? `Max (${quantity})`
+    : isMilestoneMode && targetMilestone !== null
+      ? `+${quantity} (Lv.${targetMilestone})`
+      : `x${quantity}`;
+  const crossesMilestone =
+    milestoneInfo.nextThreshold !== null &&
+    upgrade.level + previewQuantity >= milestoneInfo.nextThreshold;
   const eta = !canAfford && coinsPerSecond > 0 ? formatEta((cost - coins) / coinsPerSecond) : null;
   const buttonTitle = eta ? `Buy ${quantityLabel} · Ready in ${eta}` : `Buy ${quantityLabel}`;
 
@@ -111,6 +126,11 @@ function UpgradeRow({
               style={{ width: `${milestoneInfo.progressPercent}%` }}
             />
           </div>
+          <div className="milestone-meta tabular-nums">
+            {milestoneInfo.nextThreshold !== null
+              ? `${upgrade.level}/${milestoneInfo.nextThreshold} → 2×`
+              : `Maxed (×${milestoneInfo.multiplier})`}
+          </div>
         </div>
 
         <button
@@ -132,7 +152,11 @@ function UpgradeRow({
           </span>
         </button>
 
-        <div className="upgrade-row__effect tabular-nums">{effectDisplay}</div>
+        <div
+          className={`upgrade-row__effect tabular-nums${crossesMilestone ? ' upgrade-row__effect--milestone' : ''}`}
+        >
+          {effectDisplay}
+        </div>
       </div>
     </div>
   );
