@@ -20,18 +20,32 @@ export function getPrestigePerkState(prestigePoints = 0) {
   const unlocked = PRESTIGE_PERKS.filter((perk) => prestigePoints >= perk.points);
   const next = PRESTIGE_PERKS.find((perk) => prestigePoints < perk.points) || null;
 
+  const synergyMultiplier =
+    prestigePoints >= 1e15 ? 3 : prestigePoints >= 25 ? 2 : 1;
+  const milestoneFactor =
+    prestigePoints >= 1e12
+      ? 2.75
+      : prestigePoints >= 1e7
+        ? 2.5
+        : prestigePoints >= 100
+          ? 2.25
+          : MILESTONE_MULTIPLIER;
+  const globalIncomeMultiplier =
+    (prestigePoints >= 500 ? 2 : 1) *
+    (prestigePoints >= 1e9 ? 10 : 1) *
+    (prestigePoints >= 1e15 ? 25 : 1);
+  const generatorMultiplier =
+    (prestigePoints >= 2500 ? 3 : 1) * (prestigePoints >= 1e5 ? 5 : 1);
+
   return {
     unlocked,
     next,
     total: PRESTIGE_PERKS.length,
     startingCoins: prestigePoints >= 5 ? 25 : 0,
-    clickSynergyPerLevel:
-      prestigePoints >= 25
-        ? CLICKER_CPS_SYNERGY_PER_LEVEL * 2
-        : CLICKER_CPS_SYNERGY_PER_LEVEL,
-    milestoneFactor: prestigePoints >= 100 ? 2.25 : MILESTONE_MULTIPLIER,
-    globalIncomeMultiplier: prestigePoints >= 500 ? 2 : 1,
-    generatorMultiplier: prestigePoints >= 2500 ? 3 : 1,
+    clickSynergyPerLevel: CLICKER_CPS_SYNERGY_PER_LEVEL * synergyMultiplier,
+    milestoneFactor,
+    globalIncomeMultiplier,
+    generatorMultiplier,
   };
 }
 
@@ -85,19 +99,23 @@ export function getPrestigeProgress(runEarnings) {
     return {
       unlocked: false,
       gain: 0,
+      nextStep: 1,
       current: runEarnings,
       target: PRESTIGE_REQUIREMENT,
       progressPercent: Math.min(100, Math.max(0, (runEarnings / PRESTIGE_REQUIREMENT) * 100)),
     };
   }
 
+  const nextStep =
+    gain >= 1000 ? Math.pow(10, Math.floor(Math.log10(gain)) - 2) : 1;
   const prevTarget = getEarningsForPrestigePoints(gain);
-  const nextTarget = getEarningsForPrestigePoints(gain + 1);
+  const nextTarget = getEarningsForPrestigePoints(gain + nextStep);
   const span = Math.max(1, nextTarget - prevTarget);
 
   return {
     unlocked: true,
     gain,
+    nextStep,
     current: runEarnings,
     prevTarget,
     target: nextTarget,

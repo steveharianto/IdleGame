@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { formatNumber } from '../game/format';
+import { formatCompactNumber, formatNumber } from '../game/format';
 
 function PrestigeCard({
   prestigePoints,
@@ -21,7 +21,10 @@ function PrestigeCard({
   const unlockedTitle =
     prestigePerkState.unlocked.length > 0
       ? prestigePerkState.unlocked
-          .map((perk) => `${perk.name} (${perk.points} pts): ${perk.description}`)
+          .map(
+            (perk) =>
+              `${perk.name} (${formatCompactNumber(perk.points)} pts): ${perk.description}`,
+          )
           .join('\n')
       : 'No perks unlocked yet';
 
@@ -36,15 +39,15 @@ function PrestigeCard({
       }}
     >
       <p className="prestige-card__title">Prestige</p>
-      <p className="prestige-card__line">Points: {prestigePoints}</p>
+      <p className="prestige-card__line">Points: {formatCompactNumber(prestigePoints)}</p>
       <p className="prestige-card__line">
-        CPS Bonus: x{prestigeCpsBonus.toFixed(2)} | Click Bonus: x
-        {prestigeClickBonus.toFixed(2)}
+        CPS Bonus: x{formatNumber(prestigeCpsBonus)} | Click Bonus: x
+        {formatNumber(prestigeClickBonus)}
       </p>
 
       {prestigeProgress.unlocked && (
         <p className="prestige-card__preview">
-          Gain on Prestige: +{prestigeProgress.gain} points
+          Gain on Prestige: +{formatCompactNumber(prestigeProgress.gain)} points
         </p>
       )}
 
@@ -52,7 +55,7 @@ function PrestigeCard({
         <div className="prestige-progress__meta">
           <span>
             {prestigeProgress.unlocked
-              ? `Next +1 pt at $${formatNumber(prestigeProgress.target)}`
+              ? `Next +${formatCompactNumber(prestigeProgress.nextStep)} pt${prestigeProgress.nextStep === 1 ? '' : 's'} at $${formatNumber(prestigeProgress.target)}`
               : `Unlock Prestige: $${formatNumber(prestigeProgress.current)} / $${formatNumber(prestigeProgress.target)}`}
           </span>
           <span>{Math.floor(prestigeProgress.progressPercent)}%</span>
@@ -71,7 +74,7 @@ function PrestigeCard({
         </span>
         <span className="prestige-perks__next">
           {prestigePerkState.next
-            ? `Next (${prestigePerkState.next.points} pts): ${prestigePerkState.next.name} — ${prestigePerkState.next.description}`
+            ? `Next (${formatCompactNumber(prestigePerkState.next.points)} pts): ${prestigePerkState.next.name} — ${prestigePerkState.next.description}`
             : 'All Prestige Perks Active!'}
         </span>
       </div>

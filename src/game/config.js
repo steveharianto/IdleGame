@@ -16,7 +16,7 @@ export const CLICKER_UPGRADE_ID = 1;
 export const CLICKER_CPS_SYNERGY_PER_LEVEL = 0.005;
 export const BUY_MULTIPLIERS = [1, 10, 100, 'next', 'maxMilestone', 'max'];
 
-export const UPGRADE_MILESTONES = [10, 25, 50, 100, 150, 200, 250, 300, 400, 500];
+export const UPGRADE_MILESTONES = [10, 25, 50, 100, 150, 200, 250, 300, 400, 500, 650, 800, 1000];
 export const MILESTONE_MULTIPLIER = 2;
 
 export const PRESTIGE_PERKS = [
@@ -25,6 +25,11 @@ export const PRESTIGE_PERKS = [
   { id: 'milestone-mastery', points: 100, name: 'Milestone Mastery', description: 'Milestones give 2.25× instead of 2×' },
   { id: 'golden-touch', points: 500, name: 'Golden Touch', description: '2× all CPS and click income' },
   { id: 'cosmic-overdrive', points: 2500, name: 'Cosmic Overdrive', description: '3× all generator CPS' },
+  { id: 'quantum-resonance', points: 1e5, name: 'Quantum Resonance', description: '5× all generator CPS' },
+  { id: 'hyper-milestones', points: 1e7, name: 'Hyper Milestones', description: 'Milestones give 2.5× instead of 2.25×' },
+  { id: 'astral-flow', points: 1e9, name: 'Astral Flow', description: '10× all CPS and click income' },
+  { id: 'singularity-core', points: 1e12, name: 'Singularity Core', description: 'Milestones give 2.75× instead of 2.5×' },
+  { id: 'eternal-ascension', points: 1e15, name: 'Eternal Ascension', description: '25× income & 3× Clicker CPS synergy' },
 ];
 
 export const UPGRADE_DEFINITIONS = [
@@ -52,4 +57,16 @@ export const UPGRADE_DEFINITIONS = [
   { id: 22, name: 'Entropy Weaver', baseCost: 4e26, effect: 8.5e24 },
   { id: 23, name: 'Cosmic Architect', baseCost: 1.2e28, effect: 2.4e26 },
   { id: 24, name: 'Omega Singularity', baseCost: 4e29, effect: 8e27 },
+  { id: 25, name: 'Void Foundry', baseCost: 2e31, effect: 2e29 },
+  { id: 26, name: 'Chronos Spire', baseCost: 1.5e36, effect: 1e34 },
+  { id: 27, name: 'Hyperion Matrix', baseCost: 2.5e41, effect: 1.2e39 },
+  { id: 28, name: 'Astral Citadel', baseCost: 8e43, effect: 3e41 },
+  { id: 29, name: 'Singularity Loom', baseCost: 5e46, effect: 1.4e44 },
+  { id: 30, name: 'Infinity Conduit', baseCost: 1e50, effect: 2e47 },
+  { id: 31, name: 'Aether Nexus', baseCost: 5e53, effect: 7.5e50 },
+  { id: 32, name: 'Celestial Forge', baseCost: 5e57, effect: 5.5e54 },
+  { id: 33, name: 'Dimension Core', baseCost: 1e62, effect: 8e58 },
+  { id: 34, name: 'Sovereign Vault', baseCost: 5e66, effect: 3e63 },
+  { id: 35, name: 'Genesis Engine', baseCost: 5e74, effect: 2e71 },
+  { id: 36, name: 'Eternal Apex', baseCost: 1e86, effect: 2.5e82 },
 ];

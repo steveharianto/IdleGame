@@ -16,10 +16,25 @@ const NUMBER_SUFFIXES = [
   'Td',
   'Qad',
   'Qid',
+  'Sxd',
+  'Spd',
+  'Ocd',
+  'Nod',
+  'Vg',
+  'Uvg',
+  'Dvg',
+  'Tvg',
+  'Qavg',
+  'Qivg',
+  'Sxvg',
+  'Spvg',
+  'Ocvg',
+  'Novg',
+  'Tg',
 ];
 
 /**
- * Formats large numbers with suffixes (K through Qid) and scientific notation above 1e54.
+ * Formats large numbers with suffixes (K through Tg) and scientific notation above 1e96.
  * @param {number} num
  * @param {{ decimals?: number, smallDecimals?: number }} [options]
  */
@@ -29,7 +44,7 @@ export function formatNumber(num, { decimals = 2, smallDecimals = decimals } = {
     return (0).toFixed(smallDecimals);
   }
 
-  if (Math.abs(numeric) >= 1e54) {
+  if (Math.abs(numeric) >= 1e96) {
     return numeric.toExponential(decimals);
   }
 

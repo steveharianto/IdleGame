@@ -251,7 +251,7 @@ export function useIdleGame() {
   useEffect(() => {
     if (canPrestige && !prestigeReadyRef.current) {
       prestigeReadyRef.current = true;
-      enqueueToast(`Prestige Ready! (+${prestigeGain} pts)`, 'prestige');
+      enqueueToast(`Prestige Ready! (+${formatCompactNumber(prestigeGain)} pts)`, 'prestige');
     } else if (!canPrestige && prestigeReadyRef.current) {
       prestigeReadyRef.current = false;
     }
@@ -359,7 +359,7 @@ export function useIdleGame() {
 
     setConfirmModal({
       title: 'Confirm Prestige',
-      message: `Are you sure you want to prestige? You will gain ${gain} Prestige Points, boosting future CPS and clicks, while resetting your current coins and upgrades. Your total earnings and history will be kept.`,
+      message: `Are you sure you want to prestige? You will gain ${formatCompactNumber(gain)} Prestige Points, boosting future CPS and clicks, while resetting your current coins and upgrades. Your total earnings and history will be kept.`,
       confirmLabel: 'Yes, Prestige!',
       variant: 'prestige',
       onConfirm: executePrestige,
