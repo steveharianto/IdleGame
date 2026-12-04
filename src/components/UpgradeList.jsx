@@ -1,6 +1,32 @@
+import { BUY_MULTIPLIERS } from '../game/config';
 import { formatNumber } from '../game/format';
 import { getPrestigePerkState } from '../game/formulas';
 import UpgradeRow from './UpgradeRow';
+
+function getMultiplierOptionMeta(mode, factorLabel) {
+  switch (mode) {
+    case 1:
+      return { label: '1×', description: 'Buy 1 level at a time' };
+    case 10:
+      return { label: '10×', description: 'Buy 10 levels at once' };
+    case 100:
+      return { label: '100×', description: 'Buy 100 levels at once' };
+    case 'next':
+      return {
+        label: `Next ${factorLabel}`,
+        description: `Buy exact levels to reach the next ${factorLabel} milestone`,
+      };
+    case 'maxMilestone':
+      return {
+        label: `Max ${factorLabel}`,
+        description: `Buy up to the highest ${factorLabel} milestone you can afford`,
+      };
+    case 'max':
+      return { label: 'Max', description: 'Buy as many levels as you can afford' };
+    default:
+      return { label: String(mode), description: '' };
+  }
+}
 
 function UpgradeList({
   upgrades,
@@ -9,7 +35,7 @@ function UpgradeList({
   totalEarnings,
   buyMultiplier,
   prestigePoints,
-  onToggleMultiplier,
+  onSelectMultiplier,
   onBuyUpgrade,
 }) {
   const visibleUpgrades = upgrades.filter(
@@ -26,25 +52,31 @@ function UpgradeList({
 
   const { milestoneFactor } = getPrestigePerkState(prestigePoints);
   const factorLabel = `${Number.isInteger(milestoneFactor) ? milestoneFactor : Number(milestoneFactor.toFixed(2))}×`;
+  const activeMeta = getMultiplierOptionMeta(buyMultiplier, factorLabel);
 
   return (
     <section className="upgrades-section" aria-label="Upgrades">
       <div className="multiplier-bar">
-        <button
-          type="button"
-          className="btn-multiplier tabular-nums"
-          onClick={onToggleMultiplier}
-          title="Click to cycle buy amount"
-        >
-          Buy:{' '}
-          {buyMultiplier === 'max'
-            ? 'Max'
-            : buyMultiplier === 'maxMilestone'
-              ? `Max ${factorLabel}`
-              : buyMultiplier === 'next'
-                ? `Next ${factorLabel}`
-                : `x${buyMultiplier}`}
-        </button>
+        <div className="multiplier-group" role="group" aria-label="Buy amount">
+          {BUY_MULTIPLIERS.map((mode) => {
+            const { label, description } = getMultiplierOptionMeta(mode, factorLabel);
+            const isActive = buyMultiplier === mode;
+
+            return (
+              <button
+                key={String(mode)}
+                type="button"
+                className={`multiplier-option tabular-nums${isActive ? ' multiplier-option--active' : ''}`}
+                aria-pressed={isActive}
+                title={description}
+                onClick={() => onSelectMultiplier(mode)}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+        <p className="multiplier-hint">{activeMeta.description}</p>
       </div>
 
       <div className="upgrade-list-container">

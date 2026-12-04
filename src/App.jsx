@@ -27,7 +27,7 @@ function App() {
     prestigeFlashTick,
     handleManualClick,
     buyUpgrade,
-    toggleBuyMultiplier,
+    selectBuyMultiplier,
     requestPrestige,
     requestHardReset,
     closeInfoModal,
@@ -97,7 +97,7 @@ function App() {
             totalEarnings={totalEarnings}
             buyMultiplier={buyMultiplier}
             prestigePoints={prestigePoints}
-            onToggleMultiplier={toggleBuyMultiplier}
+            onSelectMultiplier={selectBuyMultiplier}
             onBuyUpgrade={buyUpgrade}
           />
 

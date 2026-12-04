@@ -313,11 +313,8 @@ export function useIdleGame() {
     [buyMultiplier],
   );
 
-  const toggleBuyMultiplier = useCallback(() => {
-    setBuyMultiplier((current) => {
-      const nextIndex = (BUY_MULTIPLIERS.indexOf(current) + 1) % BUY_MULTIPLIERS.length;
-      return BUY_MULTIPLIERS[nextIndex];
-    });
+  const selectBuyMultiplier = useCallback((mode) => {
+    setBuyMultiplier(mode);
   }, []);
 
   const executePrestige = useCallback(() => {
@@ -420,7 +417,7 @@ export function useIdleGame() {
     prestigeFlashTick,
     handleManualClick,
     buyUpgrade,
-    toggleBuyMultiplier,
+    selectBuyMultiplier,
     requestPrestige,
     requestHardReset,
     closeInfoModal,
