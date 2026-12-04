@@ -1,4 +1,5 @@
 import { formatNumber } from '../game/format';
+import { getPrestigePerkState } from '../game/formulas';
 import UpgradeRow from './UpgradeRow';
 
 function UpgradeList({
@@ -23,6 +24,9 @@ function UpgradeList({
     ? Math.min(100, Math.max(0, (totalEarnings / nextLockedUpgrade.baseCost) * 100))
     : 0;
 
+  const { milestoneFactor } = getPrestigePerkState(prestigePoints);
+  const factorLabel = `${Number.isInteger(milestoneFactor) ? milestoneFactor : Number(milestoneFactor.toFixed(2))}×`;
+
   return (
     <section className="upgrades-section" aria-label="Upgrades">
       <div className="multiplier-bar">
@@ -36,9 +40,9 @@ function UpgradeList({
           {buyMultiplier === 'max'
             ? 'Max'
             : buyMultiplier === 'maxMilestone'
-              ? 'Max 2×'
+              ? `Max ${factorLabel}`
               : buyMultiplier === 'next'
-                ? 'Next 2×'
+                ? `Next ${factorLabel}`
                 : `x${buyMultiplier}`}
         </button>
       </div>

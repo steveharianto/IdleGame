@@ -6,13 +6,14 @@ import {
   SAVE_INTERVAL_MS,
   TICK_INTERVAL_MS,
 } from '../game/config';
-import { formatNumber } from '../game/format';
+import { formatCompactNumber, formatNumber } from '../game/format';
 import {
   calculateClickValue,
   calculatePrestigeClickBonus,
   calculatePrestigeCpsBonus,
   calculatePrestigeGain,
   calculateTotalCps,
+  getPrestigePerkState,
   getPrestigeProgress,
   getUpgradeMilestoneInfo,
   getUpgradePurchaseDetails,
@@ -40,6 +41,10 @@ function getMilestoneCounts(upgrades) {
   return new Map(
     upgrades.map((u) => [u.id, getUpgradeMilestoneInfo(u.level).count]),
   );
+}
+
+function getUnlockedPerkIds(prestigePoints) {
+  return new Set(getPrestigePerkState(prestigePoints).unlocked.map((p) => p.id));
 }
 
 export function useIdleGame() {
@@ -70,6 +75,9 @@ export function useIdleGame() {
   const toastIdRef = useRef(0);
   const unlockedIdsRef = useRef(getUnlockedIds(session.initialState));
   const milestoneCountsRef = useRef(getMilestoneCounts(session.initialState.upgrades));
+  const unlockedPerkIdsRef = useRef(
+    getUnlockedPerkIds(session.initialState.prestigePoints),
+  );
   const prestigeReadyRef = useRef(
     session.initialState.runEarnings >= PRESTIGE_REQUIREMENT &&
       calculatePrestigeGain(session.initialState.runEarnings) > 0,
@@ -201,23 +209,39 @@ export function useIdleGame() {
     }
   }, [gameState.totalEarnings, gameState.upgrades, enqueueToast]);
 
+  const prestigePerkState = getPrestigePerkState(gameState.prestigePoints);
+
   // Detect upgrade milestone thresholds
   useEffect(() => {
     for (const upgrade of gameState.upgrades) {
       const prevCount = milestoneCountsRef.current.get(upgrade.id) || 0;
-      const info = getUpgradeMilestoneInfo(upgrade.level);
+      const info = getUpgradeMilestoneInfo(upgrade.level, prestigePerkState.milestoneFactor);
 
       if (info.count > prevCount) {
         milestoneCountsRef.current.set(upgrade.id, info.count);
+        const multLabel =
+          info.multiplier >= 100
+            ? formatCompactNumber(info.multiplier)
+            : Number(info.multiplier.toFixed(2));
         enqueueToast(
-          `${upgrade.name} Lv. ${info.prevThreshold} — ${info.multiplier}× Output!`,
+          `${upgrade.name} Lv. ${info.prevThreshold} — ${multLabel}× Output!`,
           'milestone',
         );
       } else if (info.count < prevCount) {
         milestoneCountsRef.current.set(upgrade.id, info.count);
       }
     }
-  }, [gameState.upgrades, enqueueToast]);
+  }, [gameState.upgrades, prestigePerkState.milestoneFactor, enqueueToast]);
+
+  // Detect newly unlocked Prestige Perks
+  useEffect(() => {
+    for (const perk of prestigePerkState.unlocked) {
+      if (!unlockedPerkIdsRef.current.has(perk.id)) {
+        unlockedPerkIdsRef.current.add(perk.id);
+        enqueueToast(`Perk Unlocked: ${perk.name} — ${perk.description}`, 'prestige');
+      }
+    }
+  }, [prestigePerkState.unlocked, enqueueToast]);
 
   const prestigeProgress = getPrestigeProgress(gameState.runEarnings);
   const prestigeGain = prestigeProgress.gain;
@@ -306,15 +330,17 @@ export function useIdleGame() {
 
       const nextPrestigePoints = prev.prestigePoints + gain;
       const resetUpgrades = createInitialUpgrades();
+      const { startingCoins } = getPrestigePerkState(nextPrestigePoints);
 
       return {
         ...prev,
-        coins: 0,
-        runEarnings: 0,
+        coins: startingCoins,
+        runEarnings: startingCoins,
         coinsPerSecond: calculateTotalCps(resetUpgrades, nextPrestigePoints),
         upgrades: resetUpgrades,
         prestigePoints: nextPrestigePoints,
         prestigeCount: prev.prestigeCount + 1,
+        highestCoins: Math.max(prev.highestCoins, startingCoins),
         lastUpdate: Date.now(),
       };
     });
@@ -348,6 +374,7 @@ export function useIdleGame() {
     skipNextSaveRef.current = true;
     unlockedIdsRef.current = new Set();
     milestoneCountsRef.current = new Map();
+    unlockedPerkIdsRef.current = new Set();
     prestigeReadyRef.current = false;
     setToasts([]);
     setGameState(createInitialState(Date.now()));
@@ -382,6 +409,7 @@ export function useIdleGame() {
     clickValue,
     prestigeGain,
     prestigeProgress,
+    prestigePerkState,
     canPrestige,
     prestigeCpsBonus,
     prestigeClickBonus,

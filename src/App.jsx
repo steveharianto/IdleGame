@@ -16,6 +16,7 @@ function App() {
     buyMultiplier,
     clickValue,
     prestigeProgress,
+    prestigePerkState,
     canPrestige,
     prestigeCpsBonus,
     prestigeClickBonus,
@@ -83,6 +84,7 @@ function App() {
           <PrestigeCard
             prestigePoints={prestigePoints}
             prestigeProgress={prestigeProgress}
+            prestigePerkState={prestigePerkState}
             prestigeCpsBonus={prestigeCpsBonus}
             prestigeClickBonus={prestigeClickBonus}
             prestigeFlashTick={prestigeFlashTick}

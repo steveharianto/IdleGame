@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CLICKER_UPGRADE_ID } from '../game/config';
 import { formatCompactNumber, formatEta, formatNumber } from '../game/format';
 import {
+  getPrestigePerkState,
   getUpgradeGainPreview,
   getUpgradeMilestoneInfo,
   getUpgradePurchaseDetails,
@@ -17,7 +18,13 @@ function UpgradeRow({
   onBuy,
 }) {
   const [flashMode, setFlashMode] = useState(null);
-  const milestoneInfo = getUpgradeMilestoneInfo(upgrade.level);
+  const { milestoneFactor } = getPrestigePerkState(prestigePoints);
+  const milestoneInfo = getUpgradeMilestoneInfo(upgrade.level, milestoneFactor);
+  const factorLabel = `${Number.isInteger(milestoneFactor) ? milestoneFactor : Number(milestoneFactor.toFixed(2))}×`;
+  const multiplierLabel =
+    milestoneInfo.multiplier >= 100
+      ? formatCompactNumber(milestoneInfo.multiplier)
+      : Number(milestoneInfo.multiplier.toFixed(2));
 
   const prevLevelRef = useRef(upgrade.level);
   const prevMilestoneCountRef = useRef(milestoneInfo.count);
@@ -83,8 +90,8 @@ function UpgradeRow({
 
   const milestoneTitle =
     milestoneInfo.nextThreshold !== null
-      ? `Next 2× boost at Lv. ${milestoneInfo.nextThreshold} (${upgrade.level}/${milestoneInfo.nextThreshold})`
-      : `Max milestone reached (×${milestoneInfo.multiplier})`;
+      ? `Next ${factorLabel} boost at Lv. ${milestoneInfo.nextThreshold} (${upgrade.level}/${milestoneInfo.nextThreshold})`
+      : `Max milestone reached (×${multiplierLabel})`;
 
   const rowFlashClass =
     flashMode === 'milestone'
@@ -116,7 +123,7 @@ function UpgradeRow({
             </span>
             {milestoneInfo.multiplier > 1 && (
               <span className="milestone-badge tabular-nums">
-                ×{milestoneInfo.multiplier}
+                ×{multiplierLabel}
               </span>
             )}
           </div>
@@ -128,8 +135,8 @@ function UpgradeRow({
           </div>
           <div className="milestone-meta tabular-nums">
             {milestoneInfo.nextThreshold !== null
-              ? `${upgrade.level}/${milestoneInfo.nextThreshold} → 2×`
-              : `Maxed (×${milestoneInfo.multiplier})`}
+              ? `${upgrade.level}/${milestoneInfo.nextThreshold} → ${factorLabel}`
+              : `Maxed (×${multiplierLabel})`}
           </div>
         </div>
 

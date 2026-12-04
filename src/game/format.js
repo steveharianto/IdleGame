@@ -1,7 +1,25 @@
-const NUMBER_SUFFIXES = ['', 'K', 'M', 'B', 'T', 'Q'];
+const NUMBER_SUFFIXES = [
+  '',
+  'K',
+  'M',
+  'B',
+  'T',
+  'Qa',
+  'Qi',
+  'Sx',
+  'Sp',
+  'Oc',
+  'No',
+  'Dc',
+  'Ud',
+  'Dd',
+  'Td',
+  'Qad',
+  'Qid',
+];
 
 /**
- * Formats large numbers with suffixes (K, M, B, T, Q).
+ * Formats large numbers with suffixes (K through Qid) and scientific notation above 1e54.
  * @param {number} num
  * @param {{ decimals?: number, smallDecimals?: number }} [options]
  */
@@ -9,6 +27,10 @@ export function formatNumber(num, { decimals = 2, smallDecimals = decimals } = {
   const numeric = Number(num);
   if (!Number.isFinite(numeric)) {
     return (0).toFixed(smallDecimals);
+  }
+
+  if (Math.abs(numeric) >= 1e54) {
+    return numeric.toExponential(decimals);
   }
 
   let value = numeric;

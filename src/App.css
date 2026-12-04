@@ -202,6 +202,28 @@
   transition: width 0.12s linear;
 }
 
+.prestige-perks {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.8em;
+  color: #bdbdbd;
+}
+
+.prestige-perks__count {
+  font-weight: 600;
+  color: #cfa6ff;
+}
+
+.prestige-perks__next {
+  color: var(--text-muted);
+}
+
 /* --- Upgrades Section --- */
 .multiplier-bar {
   margin-bottom: 0.85rem;
@@ -222,7 +244,7 @@
 }
 
 .upgrade-list-container {
-  max-height: 230px;
+  max-height: 280px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;

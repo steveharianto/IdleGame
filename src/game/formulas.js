@@ -5,19 +5,40 @@ import {
   MILESTONE_MULTIPLIER,
   PRESTIGE_CLICK_BONUS_PER_POINT,
   PRESTIGE_CPS_BONUS_PER_POINT,
+  PRESTIGE_PERKS,
   PRESTIGE_REQUIREMENT,
   UPGRADE_COST_MULTIPLIER,
   UPGRADE_MILESTONES,
 } from './config';
 
 export function roundCoins(value) {
-  return Number(value.toFixed(10));
+  if (!Number.isFinite(value)) return 0;
+  return Math.abs(value) < 1e12 ? Number(value.toFixed(10)) : value;
+}
+
+export function getPrestigePerkState(prestigePoints = 0) {
+  const unlocked = PRESTIGE_PERKS.filter((perk) => prestigePoints >= perk.points);
+  const next = PRESTIGE_PERKS.find((perk) => prestigePoints < perk.points) || null;
+
+  return {
+    unlocked,
+    next,
+    total: PRESTIGE_PERKS.length,
+    startingCoins: prestigePoints >= 5 ? 25 : 0,
+    clickSynergyPerLevel:
+      prestigePoints >= 25
+        ? CLICKER_CPS_SYNERGY_PER_LEVEL * 2
+        : CLICKER_CPS_SYNERGY_PER_LEVEL,
+    milestoneFactor: prestigePoints >= 100 ? 2.25 : MILESTONE_MULTIPLIER,
+    globalIncomeMultiplier: prestigePoints >= 500 ? 2 : 1,
+    generatorMultiplier: prestigePoints >= 2500 ? 3 : 1,
+  };
 }
 
 /**
  * Computes milestone progress and cumulative output multiplier for an upgrade level.
  */
-export function getUpgradeMilestoneInfo(level) {
+export function getUpgradeMilestoneInfo(level, milestoneFactor = MILESTONE_MULTIPLIER) {
   let count = 0;
   for (const threshold of UPGRADE_MILESTONES) {
     if (level >= threshold) {
@@ -30,7 +51,7 @@ export function getUpgradeMilestoneInfo(level) {
   const prevThreshold = count > 0 ? UPGRADE_MILESTONES[count - 1] : 0;
   const nextThreshold =
     count < UPGRADE_MILESTONES.length ? UPGRADE_MILESTONES[count] : null;
-  const multiplier = Math.pow(MILESTONE_MULTIPLIER, count);
+  const multiplier = Math.pow(milestoneFactor, count);
 
   const progressPercent =
     nextThreshold === null
@@ -39,6 +60,7 @@ export function getUpgradeMilestoneInfo(level) {
 
   return {
     count,
+    factor: milestoneFactor,
     multiplier,
     prevThreshold,
     nextThreshold,
@@ -91,26 +113,41 @@ export function calculatePrestigeClickBonus(prestigePoints) {
   return 1 + prestigePoints * PRESTIGE_CLICK_BONUS_PER_POINT;
 }
 
-export function calculateBaseCps(upgrades) {
+export function calculateBaseCps(upgrades, prestigePoints = 0) {
+  const { milestoneFactor } = getPrestigePerkState(prestigePoints);
+
   return upgrades.reduce((sum, upgrade) => {
     if (upgrade.id === CLICKER_UPGRADE_ID) return sum;
-    const { multiplier } = getUpgradeMilestoneInfo(upgrade.level);
+    const { multiplier } = getUpgradeMilestoneInfo(upgrade.level, milestoneFactor);
     return sum + upgrade.effect * upgrade.level * multiplier;
   }, BASE_PASSIVE_CPS);
 }
 
 export function calculateTotalCps(upgrades, prestigePoints) {
-  return calculateBaseCps(upgrades) * calculatePrestigeCpsBonus(prestigePoints);
+  const { globalIncomeMultiplier, generatorMultiplier } =
+    getPrestigePerkState(prestigePoints);
+
+  return (
+    calculateBaseCps(upgrades, prestigePoints) *
+    calculatePrestigeCpsBonus(prestigePoints) *
+    globalIncomeMultiplier *
+    generatorMultiplier
+  );
 }
 
 export function calculateClickValue(upgrades, prestigePoints) {
   const clicker = upgrades.find((u) => u.id === CLICKER_UPGRADE_ID);
   const clickerLevel = clicker?.level || 0;
-  const { multiplier } = getUpgradeMilestoneInfo(clickerLevel);
+  const { milestoneFactor, clickSynergyPerLevel, globalIncomeMultiplier } =
+    getPrestigePerkState(prestigePoints);
+  const { multiplier } = getUpgradeMilestoneInfo(clickerLevel, milestoneFactor);
 
-  const baseClick = (1 + clickerLevel * multiplier) * calculatePrestigeClickBonus(prestigePoints);
+  const baseClick =
+    (1 + clickerLevel * multiplier) *
+    calculatePrestigeClickBonus(prestigePoints) *
+    globalIncomeMultiplier;
   const totalCps = calculateTotalCps(upgrades, prestigePoints);
-  const cpsSynergy = totalCps * clickerLevel * CLICKER_CPS_SYNERGY_PER_LEVEL;
+  const cpsSynergy = totalCps * clickerLevel * clickSynergyPerLevel;
 
   return baseClick + cpsSynergy;
 }
@@ -133,7 +170,7 @@ export function calculateMaxAffordable(upgrade, coins) {
   let quantity = 0;
   let totalCost = 0;
 
-  while (quantity < Number.MAX_SAFE_INTEGER) {
+  while (quantity < 5000) {
     const nextCost = getSingleLevelCost(upgrade.baseCost, upgrade.level + quantity);
     if (!Number.isFinite(nextCost) || totalCost + nextCost > coins) {
       break;

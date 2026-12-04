@@ -4,19 +4,13 @@ import { ArcElement, Chart as ChartJS, Legend, Tooltip } from 'chart.js';
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
-// Distinct muted palette covering all 10 upgrade tiers stably by upgrade ID
-const UPGRADE_COLORS = [
-  'rgba(75, 192, 192, 0.72)',  // Clicker - Teal
-  'rgba(54, 162, 235, 0.72)',  // Farm - Blue
-  'rgba(255, 206, 86, 0.72)',  // Mine - Yellow
-  'rgba(255, 99, 132, 0.72)',  // Factory - Rose
-  'rgba(153, 102, 255, 0.72)', // Bank - Purple
-  'rgba(255, 159, 64, 0.72)',  // Temple - Orange
-  'rgba(76, 175, 80, 0.72)',   // Portal - Green
-  'rgba(233, 114, 190, 0.72)', // Alchemy Lab - Pink
-  'rgba(100, 181, 246, 0.72)', // Shipment - Sky
-  'rgba(186, 147, 255, 0.72)', // Time Machine - Lavender
-];
+const MAX_CHART_SLICES = 6;
+const OTHER_SLICE_COLOR = 'hsla(0, 0%, 60%, 0.65)';
+
+function getUpgradeColor(id, alpha = 0.72) {
+  const hue = Math.round(((id - 1) * 137.508) % 360);
+  return `hsla(${hue}, 65%, 58%, ${alpha})`;
+}
 
 const DOUGHNUT_OPTIONS = {
   responsive: true,
@@ -65,18 +59,45 @@ const UpgradeDistributionChart = memo(function UpgradeDistributionChart({ upgrad
   );
 
   const data = useMemo(() => {
-    const colors = ownedUpgrades.map(
-      (upgrade) => UPGRADE_COLORS[(upgrade.id - 1) % UPGRADE_COLORS.length],
-    );
+    let slices;
+
+    if (ownedUpgrades.length <= MAX_CHART_SLICES + 1) {
+      slices = ownedUpgrades.map((upgrade) => ({
+        name: upgrade.name,
+        level: upgrade.level,
+        color: getUpgradeColor(upgrade.id, 0.72),
+        border: getUpgradeColor(upgrade.id, 1),
+      }));
+    } else {
+      const sorted = [...ownedUpgrades].sort((a, b) => b.level - a.level);
+      const top = sorted.slice(0, MAX_CHART_SLICES);
+      const rest = sorted.slice(MAX_CHART_SLICES);
+      const otherLevels = rest.reduce((sum, u) => sum + u.level, 0);
+
+      slices = [
+        ...top.map((upgrade) => ({
+          name: upgrade.name,
+          level: upgrade.level,
+          color: getUpgradeColor(upgrade.id, 0.72),
+          border: getUpgradeColor(upgrade.id, 1),
+        })),
+        {
+          name: `Other (${rest.length})`,
+          level: otherLevels,
+          color: OTHER_SLICE_COLOR,
+          border: OTHER_SLICE_COLOR.replace('0.65', '1'),
+        },
+      ];
+    }
 
     return {
-      labels: ownedUpgrades.map((upgrade) => upgrade.name),
+      labels: slices.map((slice) => slice.name),
       datasets: [
         {
           label: ' Levels',
-          data: ownedUpgrades.map((upgrade) => upgrade.level),
-          backgroundColor: colors,
-          borderColor: colors.map((color) => color.replace('0.72', '1')),
+          data: slices.map((slice) => slice.level),
+          backgroundColor: slices.map((slice) => slice.color),
+          borderColor: slices.map((slice) => slice.border),
           borderWidth: 1,
           hoverOffset: 4,
         },

@@ -4,6 +4,7 @@ import { formatNumber } from '../game/format';
 function PrestigeCard({
   prestigePoints,
   prestigeProgress,
+  prestigePerkState,
   prestigeCpsBonus,
   prestigeClickBonus,
   prestigeFlashTick,
@@ -16,6 +17,13 @@ function PrestigeCard({
     const raf = requestAnimationFrame(() => setIsFlashing(true));
     return () => cancelAnimationFrame(raf);
   }, [prestigeFlashTick]);
+
+  const unlockedTitle =
+    prestigePerkState.unlocked.length > 0
+      ? prestigePerkState.unlocked
+          .map((perk) => `${perk.name} (${perk.points} pts): ${perk.description}`)
+          .join('\n')
+      : 'No perks unlocked yet';
 
   return (
     <section
@@ -55,6 +63,17 @@ function PrestigeCard({
             style={{ width: `${prestigeProgress.progressPercent}%` }}
           />
         </div>
+      </div>
+
+      <div className="prestige-perks" title={unlockedTitle}>
+        <span className="prestige-perks__count">
+          Perks: {prestigePerkState.unlocked.length}/{prestigePerkState.total}
+        </span>
+        <span className="prestige-perks__next">
+          {prestigePerkState.next
+            ? `Next (${prestigePerkState.next.points} pts): ${prestigePerkState.next.name} — ${prestigePerkState.next.description}`
+            : 'All Prestige Perks Active!'}
+        </span>
       </div>
     </section>
   );
