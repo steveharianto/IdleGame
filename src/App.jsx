@@ -14,6 +14,7 @@ function App() {
   const {
     gameState,
     buyMultiplier,
+    autoBuyMilestones,
     clickValue,
     prestigeProgress,
     prestigePerkState,
@@ -28,6 +29,7 @@ function App() {
     handleManualClick,
     buyUpgrade,
     selectBuyMultiplier,
+    toggleAutoBuyMilestones,
     requestPrestige,
     requestHardReset,
     closeInfoModal,
@@ -96,8 +98,10 @@ function App() {
             coinsPerSecond={coinsPerSecond}
             totalEarnings={totalEarnings}
             buyMultiplier={buyMultiplier}
+            autoBuyMilestones={autoBuyMilestones}
             prestigePoints={prestigePoints}
             onSelectMultiplier={selectBuyMultiplier}
+            onToggleAutoBuy={toggleAutoBuyMilestones}
             onBuyUpgrade={buyUpgrade}
           />
 

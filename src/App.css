@@ -230,6 +230,14 @@
   text-align: center;
 }
 
+.multiplier-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
 .multiplier-group {
   display: inline-flex;
   flex-wrap: wrap;
@@ -239,6 +247,49 @@
   background-color: rgba(28, 28, 28, 0.75);
   border: 1px solid #3c3c3c;
   border-radius: 6px;
+}
+
+.btn-auto-buy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  font-size: 0.82em;
+  font-weight: 600;
+  color: #b5b5b5;
+  background-color: rgba(28, 28, 28, 0.75);
+  border: 1px solid #3c3c3c;
+  border-radius: 6px;
+}
+
+.btn-auto-buy:hover {
+  color: var(--text-bright);
+  border-color: #555;
+  filter: none;
+}
+
+.btn-auto-buy--active {
+  background-color: var(--bg-btn-ready);
+  border-color: rgba(76, 175, 80, 0.72);
+  color: #f4f4f4;
+}
+
+.btn-auto-buy--active:hover {
+  background-color: var(--bg-btn-ready-hover);
+  border-color: var(--accent-earn);
+}
+
+.auto-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #666;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-auto-buy--active .auto-dot {
+  background-color: #6be270;
+  box-shadow: 0 0 6px rgba(107, 226, 112, 0.85);
 }
 
 .multiplier-option {

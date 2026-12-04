@@ -8,6 +8,7 @@ import {
 } from '../game/config';
 import { formatCompactNumber, formatNumber } from '../game/format';
 import {
+  applyAutoBuyMaxMilestones,
   calculateClickValue,
   calculatePrestigeClickBonus,
   calculatePrestigeCpsBonus,
@@ -51,6 +52,7 @@ export function useIdleGame() {
   const [session] = useState(() => loadGameSession());
   const [gameState, setGameState] = useState(session.initialState);
   const [buyMultiplier, setBuyMultiplier] = useState(BUY_MULTIPLIERS[0]);
+  const [autoBuyMilestones, setAutoBuyMilestones] = useState(false);
 
   const [infoModal, setInfoModal] = useState(() =>
     session.offlineEarnings > 0
@@ -128,6 +130,19 @@ export function useIdleGame() {
     return () => clearInterval(intervalId);
   }, []);
 
+  // Auto-buy highest affordable milestone across unlocked upgrades when enabled
+  useEffect(() => {
+    if (!autoBuyMilestones) return undefined;
+
+    setGameState((prev) => applyAutoBuyMaxMilestones(prev));
+
+    const intervalId = setInterval(() => {
+      setGameState((prev) => applyAutoBuyMaxMilestones(prev));
+    }, 250);
+
+    return () => clearInterval(intervalId);
+  }, [autoBuyMilestones]);
+
   // Periodic history snapshot (persisted via the effect below)
   useEffect(() => {
     const intervalId = setInterval(() => {
@@ -148,6 +163,19 @@ export function useIdleGame() {
 
     return () => clearInterval(intervalId);
   }, []);
+
+  // Auto-buy highest affordable milestone across unlocked upgrades when enabled
+  useEffect(() => {
+    if (!autoBuyMilestones) return undefined;
+
+    setGameState((prev) => applyAutoBuyMaxMilestones(prev));
+
+    const intervalId = setInterval(() => {
+      setGameState((prev) => applyAutoBuyMaxMilestones(prev));
+    }, 250);
+
+    return () => clearInterval(intervalId);
+  }, [autoBuyMilestones]);
 
   // Persist immediately whenever upgrades, prestige, or history snapshots change
   useEffect(() => {
@@ -317,6 +345,10 @@ export function useIdleGame() {
     setBuyMultiplier(mode);
   }, []);
 
+  const toggleAutoBuyMilestones = useCallback(() => {
+    setAutoBuyMilestones((prev) => !prev);
+  }, []);
+
   const executePrestige = useCallback(() => {
     milestoneCountsRef.current = new Map();
     prestigeReadyRef.current = false;
@@ -373,6 +405,7 @@ export function useIdleGame() {
     milestoneCountsRef.current = new Map();
     unlockedPerkIdsRef.current = new Set();
     prestigeReadyRef.current = false;
+    setAutoBuyMilestones(false);
     setToasts([]);
     setGameState(createInitialState(Date.now()));
   }, []);
@@ -403,6 +436,7 @@ export function useIdleGame() {
   return {
     gameState,
     buyMultiplier,
+    autoBuyMilestones,
     clickValue,
     prestigeGain,
     prestigeProgress,
@@ -418,6 +452,7 @@ export function useIdleGame() {
     handleManualClick,
     buyUpgrade,
     selectBuyMultiplier,
+    toggleAutoBuyMilestones,
     requestPrestige,
     requestHardReset,
     closeInfoModal,

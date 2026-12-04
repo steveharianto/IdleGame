@@ -281,3 +281,43 @@ export function getUpgradeGainPreview(upgrade, previewQuantity, prestigePoints, 
   const nextCps = calculateTotalCps(nextUpgrades, prestigePoints);
   return Math.max(0, nextCps - currentCps);
 }
+
+/**
+ * Buys the highest affordable milestone for each unlocked upgrade (highest tier first).
+ * Returns the original state reference if nothing was affordable.
+ */
+export function applyAutoBuyMaxMilestones(prevState) {
+  let remainingCoins = roundCoins(prevState.coins);
+  let boughtAny = false;
+  const nextUpgrades = prevState.upgrades.map((u) => ({ ...u }));
+
+  for (let i = nextUpgrades.length - 1; i >= 0; i -= 1) {
+    const upgrade = nextUpgrades[i];
+    const isUnlocked = prevState.totalEarnings >= upgrade.baseCost || upgrade.level > 0;
+    if (!isUnlocked) continue;
+
+    const { quantity, cost, canAfford, targetMilestone } = getUpgradePurchaseDetails(
+      upgrade,
+      remainingCoins,
+      'maxMilestone',
+    );
+
+    if (canAfford && targetMilestone !== null) {
+      remainingCoins = roundCoins(remainingCoins - cost);
+      nextUpgrades[i].level += quantity;
+      boughtAny = true;
+    }
+  }
+
+  if (!boughtAny) {
+    return prevState;
+  }
+
+  return {
+    ...prevState,
+    coins: remainingCoins,
+    coinsPerSecond: calculateTotalCps(nextUpgrades, prevState.prestigePoints),
+    upgrades: nextUpgrades,
+    lastUpdate: Date.now(),
+  };
+}

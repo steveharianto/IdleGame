@@ -34,8 +34,10 @@ function UpgradeList({
   coinsPerSecond,
   totalEarnings,
   buyMultiplier,
+  autoBuyMilestones,
   prestigePoints,
   onSelectMultiplier,
+  onToggleAutoBuy,
   onBuyUpgrade,
 }) {
   const visibleUpgrades = upgrades.filter(
@@ -57,24 +59,37 @@ function UpgradeList({
   return (
     <section className="upgrades-section" aria-label="Upgrades">
       <div className="multiplier-bar">
-        <div className="multiplier-group" role="group" aria-label="Buy amount">
-          {BUY_MULTIPLIERS.map((mode) => {
-            const { label, description } = getMultiplierOptionMeta(mode, factorLabel);
-            const isActive = buyMultiplier === mode;
+        <div className="multiplier-controls">
+          <div className="multiplier-group" role="group" aria-label="Buy amount">
+            {BUY_MULTIPLIERS.map((mode) => {
+              const { label, description } = getMultiplierOptionMeta(mode, factorLabel);
+              const isActive = buyMultiplier === mode;
 
-            return (
-              <button
-                key={String(mode)}
-                type="button"
-                className={`multiplier-option tabular-nums${isActive ? ' multiplier-option--active' : ''}`}
-                aria-pressed={isActive}
-                title={description}
-                onClick={() => onSelectMultiplier(mode)}
-              >
-                {label}
-              </button>
-            );
-          })}
+              return (
+                <button
+                  key={String(mode)}
+                  type="button"
+                  className={`multiplier-option tabular-nums${isActive ? ' multiplier-option--active' : ''}`}
+                  aria-pressed={isActive}
+                  title={description}
+                  onClick={() => onSelectMultiplier(mode)}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            className={`btn-auto-buy tabular-nums${autoBuyMilestones ? ' btn-auto-buy--active' : ''}`}
+            aria-pressed={autoBuyMilestones}
+            title={`Automatically buy the highest affordable ${factorLabel} milestone for all unlocked upgrades`}
+            onClick={onToggleAutoBuy}
+          >
+            <span className="auto-dot" aria-hidden="true" />
+            Auto Max {factorLabel}: {autoBuyMilestones ? 'ON' : 'OFF'}
+          </button>
         </div>
         <p className="multiplier-hint">{activeMeta.description}</p>
       </div>
